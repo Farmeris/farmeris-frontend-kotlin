@@ -38,7 +38,9 @@
           ]);
 
           shellHook = ''
-            export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+  	    export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+            unset GRADLE_OPTS
+
             
             echo "--- ANDROID CLI DEVELOPMENT ENVIRONMENT ---"
             echo "1. Create AVD (once):"
@@ -50,6 +52,7 @@
             echo "3. Build & install:"
             echo "   ./gradlew installDebug"
             echo "-------------------------------------------"
+	    echo "./gradlew assembleDebug"
           '';
         };
       }
