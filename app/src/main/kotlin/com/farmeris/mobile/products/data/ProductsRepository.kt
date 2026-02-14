@@ -1,5 +1,6 @@
 package com.farmeris.mobile.products.data
 
+import com.farmeris.mobile.BuildConfig
 import com.farmeris.mobile.products.api.ProductsApi
 import com.farmeris.mobile.products.model.ProductDetail
 import com.farmeris.mobile.products.model.ProductResponseDto
@@ -22,13 +23,16 @@ private fun ProductResponseDto.toListItem(): ProductListItem {
     val firstPrice = tags.firstNotNullOfOrNull { it.price }
     val priceLabel = if (firstPrice != null) "$firstPrice EUR" else "Price on request"
     val tagNames = tags.mapNotNull { it.name }.filter { it.isNotBlank() }
+    val cardImageUrl = cardImages.firstOrNull()?.url?.toAbsoluteApiUrl()
 
     return ProductListItem(
         id = product.id,
         title = product.title,
         subtitle = subtitle,
         priceLabel = priceLabel,
+        sellerId = product.sellerId,
         tagsLabel = if (tagNames.isEmpty()) "No tags" else tagNames.joinToString(", "),
+        cardImageUrl = cardImageUrl,
     )
 }
 
@@ -50,4 +54,14 @@ private fun ProductResponseDto.toDetail(): ProductDetail {
         title = product.title,
         body = body,
     )
+}
+
+private fun String.toAbsoluteApiUrl(): String {
+    if (startsWith("http://") || startsWith("https://")) {
+        return this
+    }
+
+    val base = BuildConfig.API_BASE_URL.trimEnd('/')
+    val path = if (startsWith("/")) this else "/$this"
+    return base + path
 }

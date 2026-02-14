@@ -5,7 +5,9 @@ data class ProductListItem(
     val title: String,
     val subtitle: String,
     val priceLabel: String,
+    val sellerId: String,
     val tagsLabel: String,
+    val cardImageUrl: String?,
 )
 
 data class ProductDetail(

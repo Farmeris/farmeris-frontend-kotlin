@@ -28,6 +28,8 @@
     <string name="oauth_session_mapping_error">Failed to map OAuth session response</string>
     <string name="products_title">Products</string>
     <string name="products_subtitle">Enter seller UUID to load products from backend JSON API.</string>
+    <string name="product_card_seller_format">Seller: %1$s</string>
+    <string name="product_card_image_content_description">Product image</string>
     <string name="seller_id_label">Seller ID (UUID)</string>
     <string name="load_products_button">Load Products</string>
     <string name="notice_title">Notice</string>
