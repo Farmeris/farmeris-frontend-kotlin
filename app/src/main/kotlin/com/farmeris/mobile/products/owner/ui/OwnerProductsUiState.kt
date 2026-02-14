@@ -13,9 +13,14 @@ data class OwnerProductsUiState(
     val isGalleryUploadLoading: Boolean = false,
     val isCardUploadLoading: Boolean = false,
     val uploadErrorMessage: String? = null,
+    val manageTitleInput: String = "",
+    val manageDescriptionInput: String = "",
+    val manageDescriptionShortInput: String = "",
+    val isManageSaveLoading: Boolean = false,
+    val manageErrorMessage: String? = null,
 )
 
 sealed interface OwnerProductsUiEvent {
     data class ShowMessage(val message: String) : OwnerProductsUiEvent
-    data class OpenProductMedia(val productId: String) : OwnerProductsUiEvent
+    data class OpenProductManage(val productId: String) : OwnerProductsUiEvent
 }

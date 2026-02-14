@@ -22,8 +22,8 @@ class MainMenuViewModel : ViewModel() {
         mutableDestination.value = MainDestination.PRODUCT_CREATE
     }
 
-    fun openProductMedia() {
-        mutableDestination.value = MainDestination.PRODUCT_MEDIA
+    fun openProductManage() {
+        mutableDestination.value = MainDestination.PRODUCT_MANAGE
     }
 
     fun openProductDetail() {

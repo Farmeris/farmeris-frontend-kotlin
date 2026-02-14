@@ -1,11 +1,11 @@
 package com.farmeris.mobile.products.owner.data
 
-import com.farmeris.mobile.BuildConfig
 import com.farmeris.mobile.products.model.CreateProductRequestDto
-import com.farmeris.mobile.products.model.ProductListItem
 import com.farmeris.mobile.products.model.ProductResponseDto
 import com.farmeris.mobile.products.model.ProductUploadImage
+import com.farmeris.mobile.products.model.UpdateProductRequestDto
 import com.farmeris.mobile.products.owner.api.OwnerProductsApi
+import com.farmeris.mobile.products.owner.model.OwnerManagedProduct
 import com.google.gson.Gson
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -15,9 +15,28 @@ import retrofit2.HttpException
 class OwnerProductsRepository(
     private val api: OwnerProductsApi,
 ) {
-    suspend fun createProduct(payload: CreateProductRequestDto): Result<ProductListItem> {
+    suspend fun createProduct(payload: CreateProductRequestDto): Result<OwnerManagedProduct> {
         return runCatching {
-            api.createProduct(payload).toListItem()
+            api.createProduct(payload).toOwnerManagedProduct()
+        }.recoverCatching { error ->
+            throw mapError(error)
+        }
+    }
+
+    suspend fun loadProduct(productId: String): Result<OwnerManagedProduct> {
+        return runCatching {
+            api.getProduct(productId).toOwnerManagedProduct()
+        }.recoverCatching { error ->
+            throw mapError(error)
+        }
+    }
+
+    suspend fun updateProduct(
+        productId: String,
+        payload: UpdateProductRequestDto,
+    ): Result<OwnerManagedProduct> {
+        return runCatching {
+            api.updateProduct(productId, payload).toOwnerManagedProduct()
         }.recoverCatching { error ->
             throw mapError(error)
         }
@@ -26,7 +45,7 @@ class OwnerProductsRepository(
     suspend fun uploadGalleryImages(
         productId: String,
         images: List<ProductUploadImage>,
-    ): Result<ProductListItem> {
+    ): Result<Unit> {
         return runCatching {
             val parts = images.map { image ->
                 MultipartBody.Part.createFormData(
@@ -35,7 +54,8 @@ class OwnerProductsRepository(
                     image.bytes.toRequestBody(image.mimeType.toMediaTypeOrNull()),
                 )
             }
-            api.addGalleryImages(productId, parts).toListItem()
+            api.addGalleryImages(productId, parts)
+            Unit
         }.recoverCatching { error ->
             throw mapError(error)
         }
@@ -44,14 +64,15 @@ class OwnerProductsRepository(
     suspend fun uploadCardImage(
         productId: String,
         image: ProductUploadImage,
-    ): Result<ProductListItem> {
+    ): Result<Unit> {
         return runCatching {
             val part = MultipartBody.Part.createFormData(
                 "image",
                 image.fileName,
                 image.bytes.toRequestBody(image.mimeType.toMediaTypeOrNull()),
             )
-            api.addCardImage(productId, part).toListItem()
+            api.addCardImage(productId, part)
+            Unit
         }.recoverCatching { error ->
             throw mapError(error)
         }
@@ -90,30 +111,11 @@ class OwnerProductsRepository(
     }
 }
 
-private fun ProductResponseDto.toListItem(): ProductListItem {
-    val subtitle = product.descriptionShort ?: product.description
-    val firstPrice = tags.firstNotNullOfOrNull { it.price }
-    val priceLabel = if (firstPrice != null) "$firstPrice EUR" else "Price on request"
-    val tagNames = tags.mapNotNull { it.name }.filter { it.isNotBlank() }
-    val cardImageUrl = cardImages.firstOrNull()?.url?.toAbsoluteApiUrl()
-
-    return ProductListItem(
+private fun ProductResponseDto.toOwnerManagedProduct(): OwnerManagedProduct {
+    return OwnerManagedProduct(
         id = product.id,
         title = product.title,
-        subtitle = subtitle,
-        priceLabel = priceLabel,
-        sellerId = product.sellerId,
-        tagsLabel = if (tagNames.isEmpty()) "No tags" else tagNames.joinToString(", "),
-        cardImageUrl = cardImageUrl,
+        description = product.description,
+        descriptionShort = product.descriptionShort,
     )
-}
-
-private fun String.toAbsoluteApiUrl(): String {
-    if (startsWith("http://") || startsWith("https://")) {
-        return this
-    }
-
-    val base = BuildConfig.API_BASE_URL.trimEnd('/')
-    val path = if (startsWith("/")) this else "/$this"
-    return base + path
 }

@@ -44,6 +44,13 @@ data class CreateProductRequestDto(
     val tags: List<CreateProductTagRequestDto>,
 )
 
+data class UpdateProductRequestDto(
+    val title: String?,
+    val description: String?,
+    @SerializedName("description_short")
+    val descriptionShort: String?,
+)
+
 data class CreateProductTagRequestDto(
     val name: String?,
     val weight: BigDecimal?,

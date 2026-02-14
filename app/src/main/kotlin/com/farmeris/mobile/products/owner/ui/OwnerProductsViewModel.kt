@@ -9,7 +9,9 @@ import com.farmeris.mobile.core.session.SessionStore
 import com.farmeris.mobile.products.model.CreateProductRequestDto
 import com.farmeris.mobile.products.model.CreateProductTagRequestDto
 import com.farmeris.mobile.products.model.ProductUploadImage
+import com.farmeris.mobile.products.model.UpdateProductRequestDto
 import com.farmeris.mobile.products.owner.data.OwnerProductsRepository
+import com.farmeris.mobile.products.owner.model.OwnerManagedProduct
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +59,47 @@ class OwnerProductsViewModel : ViewModel() {
 
     fun onCreateTagPriceChanged(value: String) {
         mutableUiState.update { it.copy(createTagPriceInput = value, createErrorMessage = null) }
+    }
+
+    fun onManageTitleChanged(value: String) {
+        mutableUiState.update { it.copy(manageTitleInput = value, manageErrorMessage = null) }
+    }
+
+    fun onManageDescriptionChanged(value: String) {
+        mutableUiState.update { it.copy(manageDescriptionInput = value, manageErrorMessage = null) }
+    }
+
+    fun onManageDescriptionShortChanged(value: String) {
+        mutableUiState.update { it.copy(manageDescriptionShortInput = value, manageErrorMessage = null) }
+    }
+
+    fun loadManagedProduct(productId: String) {
+        if (productId.isBlank()) {
+            mutableUiState.update { it.copy(manageErrorMessage = "Product ID is required") }
+            return
+        }
+
+        viewModelScope.launch {
+            mutableUiState.update { it.copy(isManageSaveLoading = true, manageErrorMessage = null) }
+
+            val result = repository.loadProduct(productId)
+            result.fold(
+                onSuccess = { product ->
+                    mutableUiState.update {
+                        it.copy(isManageSaveLoading = false)
+                    }
+                    setManagedProduct(product)
+                },
+                onFailure = { error ->
+                    mutableUiState.update {
+                        it.copy(
+                            isManageSaveLoading = false,
+                            manageErrorMessage = error.message ?: "Failed to load product",
+                        )
+                    }
+                },
+            )
+        }
     }
 
     fun createProduct(
@@ -150,11 +193,11 @@ class OwnerProductsViewModel : ViewModel() {
                             createDescriptionShortInput = "",
                             createTagNameInput = "",
                             createTagPriceInput = "",
-                            lastCreatedProductId = product.id,
                             uploadErrorMessage = null,
                         )
                     }
-                    mutableEvents.emit(OwnerProductsUiEvent.OpenProductMedia(product.id))
+                    setManagedProduct(product)
+                    mutableEvents.emit(OwnerProductsUiEvent.OpenProductManage(product.id))
                     mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Product created"))
                 },
                 onFailure = { error ->
@@ -169,6 +212,67 @@ class OwnerProductsViewModel : ViewModel() {
         }
     }
 
+    fun saveManagedProductDetails() {
+        val current = uiState.value
+        if (!current.canCreateProduct) {
+            mutableUiState.update { it.copy(manageErrorMessage = "Seller role or higher is required") }
+            return
+        }
+
+        val productId = current.lastCreatedProductId
+        if (productId.isNullOrBlank()) {
+            mutableUiState.update { it.copy(manageErrorMessage = "Create or load a product first") }
+            return
+        }
+
+        val title = current.manageTitleInput.trim()
+        if (title.length < 3) {
+            mutableUiState.update { it.copy(manageErrorMessage = "Title must be at least 3 characters") }
+            return
+        }
+
+        val description = current.manageDescriptionInput.trim()
+        if (description.length < 10) {
+            mutableUiState.update { it.copy(manageErrorMessage = "Description must be at least 10 characters") }
+            return
+        }
+
+        val descriptionShort = current.manageDescriptionShortInput.trim().ifBlank { null }
+        if (descriptionShort != null && descriptionShort.length < 5) {
+            mutableUiState.update {
+                it.copy(manageErrorMessage = "Short description must be at least 5 characters")
+            }
+            return
+        }
+
+        val payload = UpdateProductRequestDto(
+            title = title,
+            description = description,
+            descriptionShort = descriptionShort,
+        )
+
+        viewModelScope.launch {
+            mutableUiState.update { it.copy(isManageSaveLoading = true, manageErrorMessage = null) }
+
+            val result = repository.updateProduct(productId, payload)
+            result.fold(
+                onSuccess = { updatedProduct ->
+                    mutableUiState.update { it.copy(isManageSaveLoading = false) }
+                    setManagedProduct(updatedProduct)
+                    mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Product details updated"))
+                },
+                onFailure = { error ->
+                    mutableUiState.update {
+                        it.copy(
+                            isManageSaveLoading = false,
+                            manageErrorMessage = error.message ?: "Failed to update product",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
     fun uploadGalleryImagesForLastCreated(images: List<ProductUploadImage>) {
         if (images.isEmpty()) {
             return
@@ -176,7 +280,7 @@ class OwnerProductsViewModel : ViewModel() {
 
         val productId = uiState.value.lastCreatedProductId
         if (productId.isNullOrBlank()) {
-            mutableUiState.update { it.copy(uploadErrorMessage = "Create a product first") }
+            mutableUiState.update { it.copy(uploadErrorMessage = "Create or load a product first") }
             return
         }
 
@@ -209,7 +313,7 @@ class OwnerProductsViewModel : ViewModel() {
     fun uploadCardImageForLastCreated(image: ProductUploadImage) {
         val productId = uiState.value.lastCreatedProductId
         if (productId.isNullOrBlank()) {
-            mutableUiState.update { it.copy(uploadErrorMessage = "Create a product first") }
+            mutableUiState.update { it.copy(uploadErrorMessage = "Create or load a product first") }
             return
         }
 
@@ -235,6 +339,18 @@ class OwnerProductsViewModel : ViewModel() {
                         )
                     }
                 },
+            )
+        }
+    }
+
+    private fun setManagedProduct(product: OwnerManagedProduct) {
+        mutableUiState.update {
+            it.copy(
+                lastCreatedProductId = product.id,
+                manageTitleInput = product.title,
+                manageDescriptionInput = product.description,
+                manageDescriptionShortInput = product.descriptionShort.orEmpty(),
+                manageErrorMessage = null,
             )
         }
     }

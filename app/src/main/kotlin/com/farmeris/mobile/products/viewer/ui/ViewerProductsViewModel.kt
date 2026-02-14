@@ -49,6 +49,39 @@ class ViewerProductsViewModel : ViewModel() {
         }
     }
 
+    fun loadProductsBySeller(userId: String) {
+        viewModelScope.launch {
+            mutableUiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    products = emptyList(),
+                )
+            }
+
+            val result = repository.listBySeller(userId)
+            result.fold(
+                onSuccess = { products ->
+                    mutableUiState.update {
+                        it.copy(
+                            isLoading = false,
+                            products = products,
+                            errorMessage = if (products.isEmpty()) "No products found for your account" else null,
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    mutableUiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = error.message ?: "Failed to load your products",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
     fun openProductDetail(productId: String) {
         viewModelScope.launch {
             mutableUiState.update {

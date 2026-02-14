@@ -29,6 +29,7 @@ import com.farmeris.mobile.auth.ui.AuthMode
 import com.farmeris.mobile.auth.ui.AuthUiEvent
 import com.farmeris.mobile.auth.ui.AuthViewModel
 import com.farmeris.mobile.core.rbac.RbacPolicy
+import com.farmeris.mobile.core.session.SessionStore
 import com.farmeris.mobile.navigation.MainDestination
 import com.farmeris.mobile.navigation.MainMenuViewModel
 import com.farmeris.mobile.products.model.ProductUploadImage
@@ -41,6 +42,11 @@ import com.farmeris.mobile.userprofile.ui.UserProfileViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
+    private enum class ProductListMode {
+        BROWSE_ALL,
+        MANAGE_OWNED,
+    }
+
     private val viewerProductsViewModel: ViewerProductsViewModel by viewModels()
     private val ownerProductsViewModel: OwnerProductsViewModel by viewModels()
     private val authViewModel: AuthViewModel by viewModels()
@@ -85,13 +91,14 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var loadAllProductsButton: Button
     private lateinit var openProductCreateButton: Button
+    private lateinit var openMyProductsManageButton: Button
     private lateinit var productsLoadingBar: ProgressBar
     private lateinit var productsErrorText: TextView
     private lateinit var productsList: RecyclerView
     private lateinit var productsCreateSection: View
-    private lateinit var productsMediaSection: View
+    private lateinit var productsManageSection: View
     private lateinit var productsCreateBackButton: Button
-    private lateinit var productsMediaBackButton: Button
+    private lateinit var productsManageBackButton: Button
     private lateinit var productsCreateTitleInput: EditText
     private lateinit var productsCreateDescriptionInput: EditText
     private lateinit var productsCreateDescriptionShortInput: EditText
@@ -100,6 +107,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var productsCreateButton: Button
     private lateinit var productsCreateLoadingBar: ProgressBar
     private lateinit var productsCreateErrorText: TextView
+    private lateinit var productsManageTitleInput: EditText
+    private lateinit var productsManageDescriptionInput: EditText
+    private lateinit var productsManageDescriptionShortInput: EditText
+    private lateinit var productsManageSaveButton: Button
+    private lateinit var productsManageSaveLoadingBar: ProgressBar
+    private lateinit var productsManageSaveErrorText: TextView
     private lateinit var productsCreatedProductIdText: TextView
     private lateinit var productsUploadGalleryButton: Button
     private lateinit var productsUploadCardButton: Button
@@ -136,10 +149,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adminErrorText: TextView
     private lateinit var adminEmptyText: TextView
     private lateinit var adminUsersList: RecyclerView
+    private var productListMode: ProductListMode = ProductListMode.BROWSE_ALL
 
     private val productsAdapter = ViewerProductsAdapter { product ->
-        viewerProductsViewModel.openProductDetail(product.id)
-        mainMenuViewModel.openProductDetail()
+        if (productListMode == ProductListMode.MANAGE_OWNED) {
+            ownerProductsViewModel.loadManagedProduct(product.id)
+            mainMenuViewModel.openProductManage()
+        } else {
+            viewerProductsViewModel.openProductDetail(product.id)
+            mainMenuViewModel.openProductDetail()
+        }
     }
 
     private val adminUsersAdapter = AdminUsersAdapter { item ->
@@ -213,7 +232,7 @@ class MainActivity : AppCompatActivity() {
                         mainMenuViewModel.openProducts()
                     }
 
-                    MainDestination.PRODUCT_MEDIA -> {
+                    MainDestination.PRODUCT_MANAGE -> {
                         mainMenuViewModel.openProducts()
                     }
 
@@ -265,13 +284,14 @@ class MainActivity : AppCompatActivity() {
 
         loadAllProductsButton = findViewById(R.id.loadAllProductsButton)
         openProductCreateButton = findViewById(R.id.openProductCreateButton)
+        openMyProductsManageButton = findViewById(R.id.openMyProductsManageButton)
         productsLoadingBar = findViewById(R.id.productsLoadingBar)
         productsErrorText = findViewById(R.id.productsErrorText)
         productsList = findViewById(R.id.productsList)
         productsCreateSection = findViewById(R.id.productsCreateSection)
-        productsMediaSection = findViewById(R.id.productsMediaSection)
+        productsManageSection = findViewById(R.id.productsManageSection)
         productsCreateBackButton = findViewById(R.id.productsCreateBackButton)
-        productsMediaBackButton = findViewById(R.id.productsMediaBackButton)
+        productsManageBackButton = findViewById(R.id.productsManageBackButton)
         productsCreateTitleInput = findViewById(R.id.productsCreateTitleInput)
         productsCreateDescriptionInput = findViewById(R.id.productsCreateDescriptionInput)
         productsCreateDescriptionShortInput = findViewById(R.id.productsCreateDescriptionShortInput)
@@ -280,6 +300,12 @@ class MainActivity : AppCompatActivity() {
         productsCreateButton = findViewById(R.id.productsCreateButton)
         productsCreateLoadingBar = findViewById(R.id.productsCreateLoadingBar)
         productsCreateErrorText = findViewById(R.id.productsCreateErrorText)
+        productsManageTitleInput = findViewById(R.id.productsManageTitleInput)
+        productsManageDescriptionInput = findViewById(R.id.productsManageDescriptionInput)
+        productsManageDescriptionShortInput = findViewById(R.id.productsManageDescriptionShortInput)
+        productsManageSaveButton = findViewById(R.id.productsManageSaveButton)
+        productsManageSaveLoadingBar = findViewById(R.id.productsManageSaveLoadingBar)
+        productsManageSaveErrorText = findViewById(R.id.productsManageSaveErrorText)
         productsCreatedProductIdText = findViewById(R.id.productsCreatedProductIdText)
         productsUploadGalleryButton = findViewById(R.id.productsUploadGalleryButton)
         productsUploadCardButton = findViewById(R.id.productsUploadCardButton)
@@ -330,7 +356,8 @@ class MainActivity : AppCompatActivity() {
         menuAuthButton.setOnClickListener { mainMenuViewModel.openAuth() }
         menuProductsButton.setOnClickListener {
             mainMenuViewModel.openProducts()
-            viewerProductsViewModel.loadAllProducts()
+            productListMode = ProductListMode.BROWSE_ALL
+            reloadProductListForCurrentMode()
         }
         menuUserProfileButton.setOnClickListener { mainMenuViewModel.openUserProfile() }
         menuAdminButton.setOnClickListener { mainMenuViewModel.openAdmin() }
@@ -369,11 +396,23 @@ class MainActivity : AppCompatActivity() {
         }
 
         loadAllProductsButton.setOnClickListener {
-            viewerProductsViewModel.loadAllProducts()
+            productListMode = ProductListMode.BROWSE_ALL
+            reloadProductListForCurrentMode()
         }
 
         openProductCreateButton.setOnClickListener {
             mainMenuViewModel.openProductCreate()
+        }
+
+        openMyProductsManageButton.setOnClickListener {
+            val sellerId = SessionStore.snapshot()?.userId
+            if (sellerId.isNullOrBlank()) {
+                showNotice("Login required")
+                return@setOnClickListener
+            }
+
+            productListMode = ProductListMode.MANAGE_OWNED
+            viewerProductsViewModel.loadProductsBySeller(sellerId)
         }
 
         productsCreateButton.setOnClickListener {
@@ -407,9 +446,23 @@ class MainActivity : AppCompatActivity() {
             viewerProductsViewModel.loadAllProducts()
         }
 
-        productsMediaBackButton.setOnClickListener {
+        productsManageTitleInput.doAfterTextChanged {
+            ownerProductsViewModel.onManageTitleChanged(it?.toString().orEmpty())
+        }
+        productsManageDescriptionInput.doAfterTextChanged {
+            ownerProductsViewModel.onManageDescriptionChanged(it?.toString().orEmpty())
+        }
+        productsManageDescriptionShortInput.doAfterTextChanged {
+            ownerProductsViewModel.onManageDescriptionShortChanged(it?.toString().orEmpty())
+        }
+
+        productsManageSaveButton.setOnClickListener {
+            ownerProductsViewModel.saveManagedProductDetails()
+        }
+
+        productsManageBackButton.setOnClickListener {
             mainMenuViewModel.openProducts()
-            viewerProductsViewModel.loadAllProducts()
+            reloadProductListForCurrentMode()
         }
 
         productsUploadGalleryButton.setOnClickListener {
@@ -567,9 +620,14 @@ class MainActivity : AppCompatActivity() {
                     productsCreateDescriptionShortInput.setTextIfChanged(state.createDescriptionShortInput)
                     productsCreateTagNameInput.setTextIfChanged(state.createTagNameInput)
                     productsCreateTagPriceInput.setTextIfChanged(state.createTagPriceInput)
+                    productsManageTitleInput.setTextIfChanged(state.manageTitleInput)
+                    productsManageDescriptionInput.setTextIfChanged(state.manageDescriptionInput)
+                    productsManageDescriptionShortInput.setTextIfChanged(state.manageDescriptionShortInput)
 
                     openProductCreateButton.visibility = if (state.canCreateProduct) View.VISIBLE else View.GONE
                     openProductCreateButton.isEnabled = state.canCreateProduct && !state.isCreateLoading
+                    openMyProductsManageButton.visibility = if (state.canCreateProduct) View.VISIBLE else View.GONE
+                    openMyProductsManageButton.isEnabled = state.canCreateProduct && !state.isCreateLoading
 
                     productsCreateLoadingBar.visibility = if (state.isCreateLoading) View.VISIBLE else View.GONE
                     productsCreateErrorText.text = state.createErrorMessage.orEmpty()
@@ -579,6 +637,13 @@ class MainActivity : AppCompatActivity() {
                         View.VISIBLE
                     }
                     productsCreateButton.isEnabled = state.canCreateProduct && !state.isCreateLoading
+                    productsManageSaveLoadingBar.visibility = if (state.isManageSaveLoading) View.VISIBLE else View.GONE
+                    productsManageSaveErrorText.text = state.manageErrorMessage.orEmpty()
+                    productsManageSaveErrorText.visibility = if (state.manageErrorMessage.isNullOrBlank()) {
+                        View.GONE
+                    } else {
+                        View.VISIBLE
+                    }
 
                     val createdProductId = state.lastCreatedProductId
                     productsCreatedProductIdText.text = createdProductId?.let {
@@ -586,6 +651,7 @@ class MainActivity : AppCompatActivity() {
                     } ?: getString(R.string.products_created_product_none)
 
                     val isUploadLoading = state.isGalleryUploadLoading || state.isCardUploadLoading
+                    val isBusyManaging = state.isManageSaveLoading || isUploadLoading
                     productsUploadLoadingBar.visibility = if (isUploadLoading) View.VISIBLE else View.GONE
                     productsUploadErrorText.text = state.uploadErrorMessage.orEmpty()
                     productsUploadErrorText.visibility = if (state.uploadErrorMessage.isNullOrBlank()) {
@@ -594,6 +660,8 @@ class MainActivity : AppCompatActivity() {
                         View.VISIBLE
                     }
 
+                    val canManage = state.canCreateProduct && !createdProductId.isNullOrBlank() && !isBusyManaging
+                    productsManageSaveButton.isEnabled = canManage
                     val canUpload = state.canCreateProduct && !createdProductId.isNullOrBlank() && !isUploadLoading
                     productsUploadGalleryButton.isEnabled = canUpload
                     productsUploadCardButton.isEnabled = canUpload
@@ -607,8 +675,9 @@ class MainActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 ownerProductsViewModel.events.collect { event ->
                     when (event) {
-                        is OwnerProductsUiEvent.OpenProductMedia -> {
-                            mainMenuViewModel.openProductMedia()
+                        is OwnerProductsUiEvent.OpenProductManage -> {
+                            ownerProductsViewModel.loadManagedProduct(event.productId)
+                            mainMenuViewModel.openProductManage()
                         }
 
                         is OwnerProductsUiEvent.ShowMessage -> {
@@ -731,7 +800,7 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.VISIBLE
                 productsSection.visibility = View.GONE
                 productsCreateSection.visibility = View.GONE
-                productsMediaSection.visibility = View.GONE
+                productsManageSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -745,7 +814,7 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.VISIBLE
                 productsCreateSection.visibility = View.GONE
-                productsMediaSection.visibility = View.GONE
+                productsManageSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -759,7 +828,7 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
                 productsCreateSection.visibility = View.VISIBLE
-                productsMediaSection.visibility = View.GONE
+                productsManageSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -769,11 +838,11 @@ class MainActivity : AppCompatActivity() {
                 menuAdminButton.isEnabled = true
             }
 
-            MainDestination.PRODUCT_MEDIA -> {
+            MainDestination.PRODUCT_MANAGE -> {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
                 productsCreateSection.visibility = View.GONE
-                productsMediaSection.visibility = View.VISIBLE
+                productsManageSection.visibility = View.VISIBLE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -787,7 +856,7 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
                 productsCreateSection.visibility = View.GONE
-                productsMediaSection.visibility = View.GONE
+                productsManageSection.visibility = View.GONE
                 productDetailSection.visibility = View.VISIBLE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -801,7 +870,7 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
                 productsCreateSection.visibility = View.GONE
-                productsMediaSection.visibility = View.GONE
+                productsManageSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.VISIBLE
                 adminSection.visibility = View.GONE
@@ -815,7 +884,7 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
                 productsCreateSection.visibility = View.GONE
-                productsMediaSection.visibility = View.GONE
+                productsManageSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.VISIBLE
@@ -876,6 +945,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }.orEmpty()
         }.getOrDefault("")
+    }
+
+    private fun reloadProductListForCurrentMode() {
+        when (productListMode) {
+            ProductListMode.BROWSE_ALL -> {
+                viewerProductsViewModel.loadAllProducts()
+            }
+
+            ProductListMode.MANAGE_OWNED -> {
+                val sellerId = SessionStore.snapshot()?.userId
+                if (sellerId.isNullOrBlank()) {
+                    productListMode = ProductListMode.BROWSE_ALL
+                    viewerProductsViewModel.loadAllProducts()
+                } else {
+                    viewerProductsViewModel.loadProductsBySeller(sellerId)
+                }
+            }
+        }
     }
 
     private fun syncUserProfileFormInputs() {

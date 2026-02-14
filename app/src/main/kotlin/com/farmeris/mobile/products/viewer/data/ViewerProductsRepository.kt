@@ -45,6 +45,25 @@ class ViewerProductsRepository(
             api.getProduct(productId).toDetail()
         }
     }
+
+    suspend fun listBySeller(userId: String): Result<List<ProductListItem>> {
+        return runCatching {
+            try {
+                api.listProductsBySeller(userId)
+            } catch (error: HttpException) {
+                if (error.code() == 404) {
+                    emptyList()
+                } else {
+                    throw error
+                }
+            }
+        }.mapCatching { products ->
+            products
+                .distinctBy { it.product.id }
+                .map { it.toListItem() }
+                .sortedBy { it.title.lowercase() }
+        }
+    }
 }
 
 private fun ProductResponseDto.toListItem(): ProductListItem {
