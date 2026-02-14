@@ -51,8 +51,7 @@
             echo "   emulator -avd phone -no-audio -no-snapshot -gpu host &"
             echo ""
             echo "3. Build & install:"
-            echo "   ./gradlew installDebug"
-	    echo "   ./gradlew assembleDebug"
+            echo "   ./gradlew uninstallDebug installDebug"
             echo "-------------------------------------------"
           '';
         };
