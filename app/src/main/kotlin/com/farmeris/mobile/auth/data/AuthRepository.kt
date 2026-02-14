@@ -70,7 +70,12 @@ class AuthRepository(
             val currentSession = SessionStore.snapshot()
                 ?: throw IllegalStateException("Login required before requesting CSRF token")
 
-            val csrfToken = authApi.getCsrfToken()
+            val csrfToken = authApi.getCsrfToken().use { responseBody ->
+                responseBody.string().trim()
+            }
+            if (csrfToken.isBlank()) {
+                throw IllegalStateException("Backend returned empty CSRF token")
+            }
             val updatedSession = currentSession.copy(csrfToken = csrfToken)
             SessionStore.save(updatedSession)
             updatedSession
@@ -103,10 +108,15 @@ class AuthRepository(
             return "Request failed (${error.code()})"
         }
 
+        val trimmedBody = errorBody.trim()
+        if (trimmedBody.isBlank()) {
+            return "Request failed (${error.code()})"
+        }
+
         return runCatching {
-            Gson().fromJson(errorBody, ErrorResponseDto::class.java).message
+            Gson().fromJson(trimmedBody, ErrorResponseDto::class.java).message
         }.getOrElse {
-            "Request failed (${error.code()})"
+            trimmedBody.ifBlank { "Request failed (${error.code()})" }
         }
     }
 }

@@ -16,7 +16,7 @@ interface AuthApi {
     suspend fun register(@Body payload: RegisterRequestDto): AuthResponseDto
 
     @GET("auth/csrf-token")
-    suspend fun getCsrfToken(): String
+    suspend fun getCsrfToken(): ResponseBody
 
     @POST("auth/logout")
     suspend fun logout(): ResponseBody
