@@ -147,3 +147,40 @@ Wiring files must not become implementation containers.
 - Prefer official AndroidX/Jetpack solutions first when they cover the use case.
 - Do not build custom infrastructure when a standard library already solves it reliably.
 - Every dependency must have a clear ownership reason and ongoing maintenance signal (recent releases, active issue triage, broad adoption).
+
+## 15. UI Composition and Navigation Rule
+- Use screen-level UI units (Compose destinations or Fragments) with a dedicated ViewModel per screen/domain flow.
+- Navigation must depend on typed route/contracts, not direct UI implementation details.
+- A screen may be moved in navigation hierarchy without changing business logic or data-layer code.
+- Prefer unidirectional data flow:
+  - UI emits intents/events.
+  - ViewModel reduces state and emits effects/navigation intents.
+  - UI renders immutable state only.
+
+## 16. Interaction Contract Rule
+- User actions (e.g., `openMyProducts`, `setCardFromGallery`) must be exposed as stable contracts at screen/domain boundary.
+- Buttons, menus, FABs, and toolbar actions are only triggers for those contracts, not logic containers.
+- Relocating an action in UI must not require changing domain logic.
+- Keep validation, orchestration, and side effects in ViewModel/use-case layer, never in view classes.
+
+## 17. Dependency Injection and Replaceability Rule
+- Use DI (recommended: Hilt; acceptable: Koin/manual DI with clear composition root) for repositories, API services, and use-cases.
+- Depend on interfaces at domain boundaries; bind concrete implementations in `di/`.
+- Avoid direct singleton usage for mutable app state in feature code.
+- External systems (network, storage, auth/session, analytics) must be replaceable through interface bindings.
+- Rewriting one implementation (for example, network stack or local persistence) must not require call-site rewrites across domains.
+
+## 18. Rewrite-Safe Architecture Rule
+- Keep each domain vertically sliceable:
+  - `ui` (render + input)
+  - `state` (ViewModel/state machine)
+  - `domain` (use-cases/contracts)
+  - `data` (remote/local implementations)
+- Mapping layers are mandatory:
+  - transport DTO -> domain model
+  - domain model -> UI model
+- Never leak backend DTOs directly into UI state.
+- For every critical flow, define tests at the boundary:
+  - ViewModel/use-case unit tests
+  - one integration/UI test for navigation and wiring
+- A complete rewrite of one slice should be possible by replacing one layer at a time, while preserving its public contracts.
