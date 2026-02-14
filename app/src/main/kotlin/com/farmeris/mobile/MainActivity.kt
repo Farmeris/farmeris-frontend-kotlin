@@ -202,18 +202,23 @@ class MainActivity : AppCompatActivity() {
         authGoogleOauthButton.setOnClickListener { authViewModel.startGoogleOAuth() }
 
         authLoginButton.setOnClickListener {
-            authViewModel.onLoginInputChanged(authLoginInput.text.toString())
-            authViewModel.onLoginPasswordInputChanged(authLoginPasswordInput.text.toString())
+            val loginValue = authLoginInput.text.toString()
+            val passwordValue = authLoginPasswordInput.text.toString()
+            authViewModel.onLoginInputChanged(loginValue)
+            authViewModel.onLoginPasswordInputChanged(passwordValue)
             authViewModel.login()
         }
 
         authRegisterButton.setOnClickListener {
-            authViewModel.onRegisterUsernameChanged(authRegisterUsernameInput.text.toString())
-            authViewModel.onRegisterEmailChanged(authRegisterEmailInput.text.toString())
-            authViewModel.onRegisterPasswordChanged(authRegisterPasswordInput.text.toString())
-            authViewModel.onRegisterPasswordConfirmationChanged(
-                authRegisterPasswordConfirmationInput.text.toString(),
-            )
+            val usernameValue = authRegisterUsernameInput.text.toString()
+            val emailValue = authRegisterEmailInput.text.toString()
+            val passwordValue = authRegisterPasswordInput.text.toString()
+            val passwordConfirmationValue = authRegisterPasswordConfirmationInput.text.toString()
+
+            authViewModel.onRegisterUsernameChanged(usernameValue)
+            authViewModel.onRegisterEmailChanged(emailValue)
+            authViewModel.onRegisterPasswordChanged(passwordValue)
+            authViewModel.onRegisterPasswordConfirmationChanged(passwordConfirmationValue)
             authViewModel.register()
         }
 
@@ -467,15 +472,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun syncUserProfileFormInputs() {
-        userProfileViewModel.onNameChanged(userProfileNameInput.text.toString())
-        userProfileViewModel.onOwnerChanged(userProfileOwnerInput.text.toString())
-        userProfileViewModel.onContactChanged(userProfileContactInput.text.toString())
-        userProfileViewModel.onAddressChanged(userProfileAddressInput.text.toString())
+        val nameValue = userProfileNameInput.text.toString()
+        val ownerValue = userProfileOwnerInput.text.toString()
+        val contactValue = userProfileContactInput.text.toString()
+        val addressValue = userProfileAddressInput.text.toString()
+        val businessRegistrationValue = userProfileBusinessRegistrationInput.text.toString()
+        val taxIdValue = userProfileTaxIdInput.text.toString()
+        val vatNumberValue = userProfileVatNumberInput.text.toString()
+        val legalAddressValue = userProfileLegalAddressInput.text.toString()
+
+        userProfileViewModel.onNameChanged(nameValue)
+        userProfileViewModel.onOwnerChanged(ownerValue)
+        userProfileViewModel.onContactChanged(contactValue)
+        userProfileViewModel.onAddressChanged(addressValue)
         userProfileViewModel.onBusinessRegistrationNumberChanged(
-            userProfileBusinessRegistrationInput.text.toString(),
+            businessRegistrationValue,
         )
-        userProfileViewModel.onTaxIdChanged(userProfileTaxIdInput.text.toString())
-        userProfileViewModel.onVatNumberChanged(userProfileVatNumberInput.text.toString())
-        userProfileViewModel.onLegalAddressChanged(userProfileLegalAddressInput.text.toString())
+        userProfileViewModel.onTaxIdChanged(taxIdValue)
+        userProfileViewModel.onVatNumberChanged(vatNumberValue)
+        userProfileViewModel.onLegalAddressChanged(legalAddressValue)
     }
 }
