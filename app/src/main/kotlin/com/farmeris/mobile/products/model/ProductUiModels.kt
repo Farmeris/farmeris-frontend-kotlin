@@ -14,3 +14,9 @@ data class ProductDetail(
     val title: String,
     val body: String,
 )
+
+data class ProductUploadImage(
+    val fileName: String,
+    val mimeType: String,
+    val bytes: ByteArray,
+)

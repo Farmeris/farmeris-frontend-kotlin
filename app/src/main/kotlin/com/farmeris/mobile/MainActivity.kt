@@ -1,7 +1,9 @@
 package com.farmeris.mobile
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -28,6 +30,7 @@ import com.farmeris.mobile.auth.ui.AuthViewModel
 import com.farmeris.mobile.core.rbac.RbacPolicy
 import com.farmeris.mobile.navigation.MainDestination
 import com.farmeris.mobile.navigation.MainMenuViewModel
+import com.farmeris.mobile.products.model.ProductUploadImage
 import com.farmeris.mobile.products.ui.ProductsAdapter
 import com.farmeris.mobile.products.ui.ProductsUiEvent
 import com.farmeris.mobile.products.ui.ProductsViewModel
@@ -92,6 +95,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var productsCreateButton: Button
     private lateinit var productsCreateLoadingBar: ProgressBar
     private lateinit var productsCreateErrorText: TextView
+    private lateinit var productsCreatedProductIdText: TextView
+    private lateinit var productsUploadGalleryButton: Button
+    private lateinit var productsUploadCardButton: Button
+    private lateinit var productsUploadLoadingBar: ProgressBar
+    private lateinit var productsUploadErrorText: TextView
     private lateinit var productDetailBackButton: Button
     private lateinit var productDetailTitle: TextView
     private lateinit var productDetailBody: TextView
@@ -153,6 +161,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val galleryImagesPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.GetMultipleContents(),
+    ) { uris ->
+        val images = uris.mapNotNull { uri ->
+            readImageFromUri(uri)
+        }
+        if (images.isNotEmpty()) {
+            productsViewModel.uploadGalleryImagesForLastCreated(images)
+        }
+    }
+
+    private val cardImagePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { uri ->
+        val image = uri?.let { readImageFromUri(it) } ?: return@registerForActivityResult
+        productsViewModel.uploadCardImageForLastCreated(image)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -171,16 +197,21 @@ class MainActivity : AppCompatActivity() {
         collectAdminEvents()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (
-                    mainMenuViewModel.destination.value == MainDestination.PRODUCT_DETAIL ||
-                    mainMenuViewModel.destination.value == MainDestination.PRODUCT_CREATE
-                ) {
-                    productsViewModel.clearProductDetail()
-                    mainMenuViewModel.openProducts()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                    isEnabled = true
+                when (mainMenuViewModel.destination.value) {
+                    MainDestination.PRODUCT_DETAIL -> {
+                        productsViewModel.clearProductDetail()
+                        mainMenuViewModel.openProducts()
+                    }
+
+                    MainDestination.PRODUCT_CREATE -> {
+                        mainMenuViewModel.openProducts()
+                    }
+
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
+                    }
                 }
             }
         })
@@ -237,6 +268,11 @@ class MainActivity : AppCompatActivity() {
         productsCreateButton = findViewById(R.id.productsCreateButton)
         productsCreateLoadingBar = findViewById(R.id.productsCreateLoadingBar)
         productsCreateErrorText = findViewById(R.id.productsCreateErrorText)
+        productsCreatedProductIdText = findViewById(R.id.productsCreatedProductIdText)
+        productsUploadGalleryButton = findViewById(R.id.productsUploadGalleryButton)
+        productsUploadCardButton = findViewById(R.id.productsUploadCardButton)
+        productsUploadLoadingBar = findViewById(R.id.productsUploadLoadingBar)
+        productsUploadErrorText = findViewById(R.id.productsUploadErrorText)
         productDetailBackButton = findViewById(R.id.productDetailBackButton)
         productDetailTitle = findViewById(R.id.productDetailTitle)
         productDetailBody = findViewById(R.id.productDetailBody)
@@ -335,6 +371,14 @@ class MainActivity : AppCompatActivity() {
 
         productsCreateBackButton.setOnClickListener {
             mainMenuViewModel.openProducts()
+        }
+
+        productsUploadGalleryButton.setOnClickListener {
+            galleryImagesPickerLauncher.launch("image/*")
+        }
+
+        productsUploadCardButton.setOnClickListener {
+            cardImagePickerLauncher.launch("image/*")
         }
 
         productDetailBackButton.setOnClickListener {
@@ -474,6 +518,24 @@ class MainActivity : AppCompatActivity() {
                     loadAllProductsButton.isEnabled = !state.isLoading
                     openProductCreateButton.isEnabled = state.canCreateProduct && !state.isCreateLoading
                     productsCreateButton.isEnabled = state.canCreateProduct && !state.isCreateLoading
+
+                    val createdProductId = state.lastCreatedProductId
+                    productsCreatedProductIdText.text = createdProductId?.let {
+                        getString(R.string.products_created_product_format, it)
+                    } ?: getString(R.string.products_created_product_none)
+
+                    val isUploadLoading = state.isGalleryUploadLoading || state.isCardUploadLoading
+                    productsUploadLoadingBar.visibility = if (isUploadLoading) View.VISIBLE else View.GONE
+                    productsUploadErrorText.text = state.uploadErrorMessage.orEmpty()
+                    productsUploadErrorText.visibility = if (state.uploadErrorMessage.isNullOrBlank()) {
+                        View.GONE
+                    } else {
+                        View.VISIBLE
+                    }
+
+                    val canUpload = state.canCreateProduct && !createdProductId.isNullOrBlank() && !isUploadLoading
+                    productsUploadGalleryButton.isEnabled = canUpload
+                    productsUploadCardButton.isEnabled = canUpload
                     productsAdapter.submitList(state.products)
 
                     productDetailLoadingBar.visibility = if (state.isDetailLoading) View.VISIBLE else View.GONE
@@ -711,6 +773,37 @@ class MainActivity : AppCompatActivity() {
             setText(newValue)
             setSelection(newValue.length)
         }
+    }
+
+    private fun readImageFromUri(uri: Uri): ProductUploadImage? {
+        val bytes = runCatching {
+            contentResolver.openInputStream(uri)?.use { inputStream ->
+                inputStream.readBytes()
+            }
+        }.getOrNull() ?: return null
+
+        val mimeType = contentResolver.getType(uri).orEmpty().ifBlank { "application/octet-stream" }
+        val fileName = queryDisplayName(uri).ifBlank { "upload_${System.currentTimeMillis()}" }
+
+        return ProductUploadImage(
+            fileName = fileName,
+            mimeType = mimeType,
+            bytes = bytes,
+        )
+    }
+
+    private fun queryDisplayName(uri: Uri): String {
+        val projection = arrayOf(OpenableColumns.DISPLAY_NAME)
+        return runCatching {
+            contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIndex == -1 || !cursor.moveToFirst()) {
+                    ""
+                } else {
+                    cursor.getString(nameIndex).orEmpty()
+                }
+            }.orEmpty()
+        }.getOrDefault("")
     }
 
     private fun syncCreateProductInputs() {

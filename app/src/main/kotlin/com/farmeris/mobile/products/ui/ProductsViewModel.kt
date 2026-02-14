@@ -9,6 +9,8 @@ import com.farmeris.mobile.core.session.SessionStore
 import com.farmeris.mobile.products.data.ProductsRepository
 import com.farmeris.mobile.products.model.CreateProductRequestDto
 import com.farmeris.mobile.products.model.CreateProductTagRequestDto
+import com.farmeris.mobile.products.model.ProductListItem
+import com.farmeris.mobile.products.model.ProductUploadImage
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -136,7 +138,9 @@ class ProductsViewModel : ViewModel() {
                             createDescriptionShortInput = "",
                             createTagNameInput = "",
                             createTagPriceInput = "",
-                            products = listOf(product) + state.products.filter { it.id != product.id },
+                            lastCreatedProductId = product.id,
+                            uploadErrorMessage = null,
+                            products = withProductAtTop(state.products, product),
                         )
                     }
                     _events.emit(ProductsUiEvent.ShowMessage("Product created"))
@@ -146,6 +150,78 @@ class ProductsViewModel : ViewModel() {
                         it.copy(
                             isCreateLoading = false,
                             createErrorMessage = error.message ?: "Failed to create product",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun uploadGalleryImagesForLastCreated(images: List<ProductUploadImage>) {
+        if (images.isEmpty()) {
+            return
+        }
+
+        val productId = uiState.value.lastCreatedProductId
+        if (productId.isNullOrBlank()) {
+            _uiState.update { it.copy(uploadErrorMessage = "Create a product first") }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isGalleryUploadLoading = true, uploadErrorMessage = null) }
+
+            val result = repository.uploadGalleryImages(productId, images)
+            result.fold(
+                onSuccess = { updatedProduct ->
+                    _uiState.update { state ->
+                        state.copy(
+                            isGalleryUploadLoading = false,
+                            uploadErrorMessage = null,
+                            products = withProductAtTop(state.products, updatedProduct),
+                        )
+                    }
+                    _events.emit(ProductsUiEvent.ShowMessage("Gallery images uploaded"))
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isGalleryUploadLoading = false,
+                            uploadErrorMessage = error.message ?: "Failed to upload gallery images",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun uploadCardImageForLastCreated(image: ProductUploadImage) {
+        val productId = uiState.value.lastCreatedProductId
+        if (productId.isNullOrBlank()) {
+            _uiState.update { it.copy(uploadErrorMessage = "Create a product first") }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCardUploadLoading = true, uploadErrorMessage = null) }
+
+            val result = repository.uploadCardImage(productId, image)
+            result.fold(
+                onSuccess = { updatedProduct ->
+                    _uiState.update { state ->
+                        state.copy(
+                            isCardUploadLoading = false,
+                            uploadErrorMessage = null,
+                            products = withProductAtTop(state.products, updatedProduct),
+                        )
+                    }
+                    _events.emit(ProductsUiEvent.ShowMessage("Card image uploaded"))
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isCardUploadLoading = false,
+                            uploadErrorMessage = error.message ?: "Failed to upload card image",
                         )
                     }
                 },
@@ -229,5 +305,12 @@ class ProductsViewModel : ViewModel() {
                 isDetailLoading = false,
             )
         }
+    }
+
+    private fun withProductAtTop(
+        currentProducts: List<ProductListItem>,
+        product: ProductListItem,
+    ): List<ProductListItem> {
+        return listOf(product) + currentProducts.filterNot { it.id == product.id }
     }
 }

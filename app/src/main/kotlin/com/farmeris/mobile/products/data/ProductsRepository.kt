@@ -6,9 +6,13 @@ import com.farmeris.mobile.products.model.CreateProductRequestDto
 import com.farmeris.mobile.products.model.ProductDetail
 import com.farmeris.mobile.products.model.ProductResponseDto
 import com.farmeris.mobile.products.model.ProductListItem
+import com.farmeris.mobile.products.model.ProductUploadImage
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 
 class ProductsRepository(
@@ -49,6 +53,32 @@ class ProductsRepository(
 
     suspend fun getDetail(productId: String): Result<ProductDetail> = runCatching {
         productsApi.getProduct(productId).toDetail()
+    }
+
+    suspend fun uploadGalleryImages(
+        productId: String,
+        images: List<ProductUploadImage>,
+    ): Result<ProductListItem> = runCatching {
+        val parts = images.map { image ->
+            MultipartBody.Part.createFormData(
+                "image",
+                image.fileName,
+                image.bytes.toRequestBody(image.mimeType.toMediaTypeOrNull()),
+            )
+        }
+        productsApi.addGalleryImages(productId, parts).toListItem()
+    }
+
+    suspend fun uploadCardImage(
+        productId: String,
+        image: ProductUploadImage,
+    ): Result<ProductListItem> = runCatching {
+        val part = MultipartBody.Part.createFormData(
+            "image",
+            image.fileName,
+            image.bytes.toRequestBody(image.mimeType.toMediaTypeOrNull()),
+        )
+        productsApi.addCardImage(productId, part).toListItem()
     }
 }
 
