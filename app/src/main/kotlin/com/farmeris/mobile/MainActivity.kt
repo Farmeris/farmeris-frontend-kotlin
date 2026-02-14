@@ -48,6 +48,11 @@ class MainActivity : AppCompatActivity() {
         MANAGE_OWNED,
     }
 
+    private enum class ProductDetailOrigin {
+        PRODUCTS,
+        MANAGE,
+    }
+
     private val viewerProductsViewModel: ViewerProductsViewModel by viewModels()
     private val ownerProductsViewModel: OwnerProductsViewModel by viewModels()
     private val authViewModel: AuthViewModel by viewModels()
@@ -112,6 +117,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var productsManageDescriptionInput: EditText
     private lateinit var productsManageDescriptionShortInput: EditText
     private lateinit var productsManageSaveButton: Button
+    private lateinit var productsManagePreviewButton: Button
     private lateinit var productsManageSaveLoadingBar: ProgressBar
     private lateinit var productsManageSaveErrorText: TextView
     private lateinit var productsManageGalleryImagesList: RecyclerView
@@ -155,6 +161,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adminEmptyText: TextView
     private lateinit var adminUsersList: RecyclerView
     private var productListMode: ProductListMode = ProductListMode.BROWSE_ALL
+    private var productDetailOrigin: ProductDetailOrigin = ProductDetailOrigin.PRODUCTS
     private val manageGalleryImagesAdapter = OwnerProductImagesAdapter(
         onDeleteClicked = { image ->
             ownerProductsViewModel.deleteGalleryImage(image.id)
@@ -174,6 +181,7 @@ class MainActivity : AppCompatActivity() {
             ownerProductsViewModel.loadManagedProduct(product.id)
             mainMenuViewModel.openProductManage()
         } else {
+            productDetailOrigin = ProductDetailOrigin.PRODUCTS
             viewerProductsViewModel.openProductDetail(product.id)
             mainMenuViewModel.openProductDetail()
         }
@@ -243,7 +251,11 @@ class MainActivity : AppCompatActivity() {
                 when (mainMenuViewModel.destination.value) {
                     MainDestination.PRODUCT_DETAIL -> {
                         viewerProductsViewModel.clearProductDetail()
-                        mainMenuViewModel.openProducts()
+                        if (productDetailOrigin == ProductDetailOrigin.MANAGE) {
+                            mainMenuViewModel.openProductManage()
+                        } else {
+                            mainMenuViewModel.openProducts()
+                        }
                     }
 
                     MainDestination.PRODUCT_CREATE -> {
@@ -322,6 +334,7 @@ class MainActivity : AppCompatActivity() {
         productsManageDescriptionInput = findViewById(R.id.productsManageDescriptionInput)
         productsManageDescriptionShortInput = findViewById(R.id.productsManageDescriptionShortInput)
         productsManageSaveButton = findViewById(R.id.productsManageSaveButton)
+        productsManagePreviewButton = findViewById(R.id.productsManagePreviewButton)
         productsManageSaveLoadingBar = findViewById(R.id.productsManageSaveLoadingBar)
         productsManageSaveErrorText = findViewById(R.id.productsManageSaveErrorText)
         productsManageGalleryImagesList = findViewById(R.id.productsManageGalleryImagesList)
@@ -494,6 +507,17 @@ class MainActivity : AppCompatActivity() {
             ownerProductsViewModel.saveManagedProductDetails()
         }
 
+        productsManagePreviewButton.setOnClickListener {
+            val productId = ownerProductsViewModel.uiState.value.lastCreatedProductId
+            if (productId.isNullOrBlank()) {
+                showNotice("Create or load a product first")
+                return@setOnClickListener
+            }
+            productDetailOrigin = ProductDetailOrigin.MANAGE
+            viewerProductsViewModel.openProductDetail(productId)
+            mainMenuViewModel.openProductDetail()
+        }
+
         productsManageBackButton.setOnClickListener {
             mainMenuViewModel.openProducts()
             reloadProductListForCurrentMode()
@@ -509,7 +533,11 @@ class MainActivity : AppCompatActivity() {
 
         productDetailBackButton.setOnClickListener {
             viewerProductsViewModel.clearProductDetail()
-            mainMenuViewModel.openProducts()
+            if (productDetailOrigin == ProductDetailOrigin.MANAGE) {
+                mainMenuViewModel.openProductManage()
+            } else {
+                mainMenuViewModel.openProducts()
+            }
         }
 
         userProfileLoadByIdButton.setOnClickListener {
@@ -711,6 +739,7 @@ class MainActivity : AppCompatActivity() {
 
                     val canManage = state.canCreateProduct && !createdProductId.isNullOrBlank() && !isBusyManaging
                     productsManageSaveButton.isEnabled = canManage
+                    productsManagePreviewButton.isEnabled = canManage
                     val canUpload = state.canCreateProduct && !createdProductId.isNullOrBlank() && !isUploadLoading
                     productsUploadGalleryButton.isEnabled = canUpload
                     productsUploadCardButton.isEnabled = canUpload

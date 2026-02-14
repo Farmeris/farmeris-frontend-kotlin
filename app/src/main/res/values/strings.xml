@@ -49,6 +49,7 @@
     <string name="products_manage_description_label">Description</string>
     <string name="products_manage_short_description_label">Short description</string>
     <string name="products_manage_save_button">Save Product Changes</string>
+    <string name="products_manage_preview_button">Preview Public Product</string>
     <string name="products_manage_images_title">Product Images</string>
     <string name="products_manage_delete_image_button">Delete</string>
     <string name="products_manage_set_as_card_button">Use as card</string>
