@@ -4,6 +4,7 @@ import com.farmeris.mobile.BuildConfig
 import com.farmeris.mobile.products.model.CreateProductRequestDto
 import com.farmeris.mobile.products.model.ProductResponseDto
 import com.farmeris.mobile.products.model.ProductUploadImage
+import com.farmeris.mobile.products.model.UploadedImageDto
 import com.farmeris.mobile.products.model.UpdateProductRequestDto
 import com.farmeris.mobile.products.owner.api.OwnerProductsApi
 import com.farmeris.mobile.products.owner.model.OwnerManagedProduct
@@ -136,29 +137,47 @@ private fun ProductResponseDto.toOwnerManagedProduct(): OwnerManagedProduct {
         title = product.title,
         description = product.description,
         descriptionShort = product.descriptionShort,
-        galleryImages = galleryImages.map { image ->
+        galleryImages = galleryImages.mapNotNull { image ->
+            val resolvedUrl = image.toResolvedApiUrl() ?: return@mapNotNull null
             OwnerManagedProductImage(
                 id = image.imageId,
                 fileName = image.fileName,
-                url = image.url.toAbsoluteApiUrl(),
+                url = resolvedUrl,
             )
         },
-        cardImages = cardImages.map { image ->
+        cardImages = cardImages.mapNotNull { image ->
+            val resolvedUrl = image.toResolvedApiUrl() ?: return@mapNotNull null
             OwnerManagedProductImage(
                 id = image.imageId,
                 fileName = image.fileName,
-                url = image.url.toAbsoluteApiUrl(),
+                url = resolvedUrl,
             )
         },
     )
 }
 
-private fun String.toAbsoluteApiUrl(): String {
-    if (startsWith("http://") || startsWith("https://")) {
-        return this
+private fun UploadedImageDto.toResolvedApiUrl(): String? {
+    val raw = when {
+        !url.isNullOrBlank() -> url
+        filePath.isNullOrBlank() -> null
+        filePath.startsWith("/static/") -> filePath
+        else -> "/static/$filePath"
+    }
+
+    return raw.toAbsoluteApiUrlOrNull()
+}
+
+private fun String?.toAbsoluteApiUrlOrNull(): String? {
+    if (this.isNullOrBlank()) {
+        return null
+    }
+
+    val source = trim()
+    if (source.startsWith("http://") || source.startsWith("https://")) {
+        return source
     }
 
     val base = BuildConfig.API_BASE_URL.trimEnd('/')
-    val path = if (startsWith("/")) this else "/$this"
+    val path = if (source.startsWith("/")) source else "/$source"
     return base + path
 }

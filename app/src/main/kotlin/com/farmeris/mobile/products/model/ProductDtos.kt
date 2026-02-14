@@ -28,7 +28,9 @@ data class UploadedImageDto(
     val imageId: String,
     @SerializedName("file_name")
     val fileName: String,
-    val url: String,
+    @SerializedName("file_path")
+    val filePath: String?,
+    val url: String?,
 )
 
 data class TagDto(

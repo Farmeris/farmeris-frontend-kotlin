@@ -4,6 +4,7 @@ import com.farmeris.mobile.BuildConfig
 import com.farmeris.mobile.products.model.ProductDetail
 import com.farmeris.mobile.products.model.ProductListItem
 import com.farmeris.mobile.products.model.ProductResponseDto
+import com.farmeris.mobile.products.model.UploadedImageDto
 import com.farmeris.mobile.products.viewer.api.ViewerProductsApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -71,7 +72,7 @@ private fun ProductResponseDto.toListItem(): ProductListItem {
     val firstPrice = tags.firstNotNullOfOrNull { it.price }
     val priceLabel = if (firstPrice != null) "$firstPrice EUR" else "Price on request"
     val tagNames = tags.mapNotNull { it.name }.filter { it.isNotBlank() }
-    val cardImageUrl = cardImages.firstOrNull()?.url?.toAbsoluteApiUrl()
+    val cardImageUrl = cardImages.firstNotNullOfOrNull { it.toResolvedApiUrl() }
 
     return ProductListItem(
         id = product.id,
@@ -104,12 +105,28 @@ private fun ProductResponseDto.toDetail(): ProductDetail {
     )
 }
 
-private fun String.toAbsoluteApiUrl(): String {
-    if (startsWith("http://") || startsWith("https://")) {
-        return this
+private fun UploadedImageDto.toResolvedApiUrl(): String? {
+    val raw = when {
+        !url.isNullOrBlank() -> url
+        filePath.isNullOrBlank() -> null
+        filePath.startsWith("/static/") -> filePath
+        else -> "/static/$filePath"
+    }
+
+    return raw.toAbsoluteApiUrlOrNull()
+}
+
+private fun String?.toAbsoluteApiUrlOrNull(): String? {
+    if (this.isNullOrBlank()) {
+        return null
+    }
+
+    val source = trim()
+    if (source.startsWith("http://") || source.startsWith("https://")) {
+        return source
     }
 
     val base = BuildConfig.API_BASE_URL.trimEnd('/')
-    val path = if (startsWith("/")) this else "/$this"
+    val path = if (source.startsWith("/")) source else "/$source"
     return base + path
 }
