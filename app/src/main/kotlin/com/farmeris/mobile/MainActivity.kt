@@ -7,6 +7,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
@@ -47,6 +48,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var menuAdminButton: Button
     private lateinit var authSection: View
     private lateinit var productsSection: View
+    private lateinit var productDetailSection: View
     private lateinit var userProfileSection: View
     private lateinit var adminSection: View
 
@@ -75,11 +77,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var authErrorText: TextView
     private lateinit var authSessionText: TextView
 
-    private lateinit var sellerIdInput: EditText
-    private lateinit var loadProductsButton: Button
+    private lateinit var loadAllProductsButton: Button
     private lateinit var productsLoadingBar: ProgressBar
     private lateinit var productsErrorText: TextView
     private lateinit var productsList: RecyclerView
+    private lateinit var productDetailBackButton: Button
+    private lateinit var productDetailTitle: TextView
+    private lateinit var productDetailBody: TextView
+    private lateinit var productDetailLoadingBar: ProgressBar
+    private lateinit var productDetailErrorText: TextView
 
     private lateinit var userProfileLookupUserIdInput: EditText
     private lateinit var userProfileLoadByIdButton: Button
@@ -109,6 +115,7 @@ class MainActivity : AppCompatActivity() {
 
     private val productsAdapter = ProductsAdapter { product ->
         productsViewModel.openProductDetail(product.id)
+        mainMenuViewModel.openProductDetail()
     }
 
     private val adminUsersAdapter = AdminUsersAdapter { item ->
@@ -151,6 +158,18 @@ class MainActivity : AppCompatActivity() {
         collectUserProfileEvents()
         collectAdminUiState()
         collectAdminEvents()
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (mainMenuViewModel.destination.value == MainDestination.PRODUCT_DETAIL) {
+                    productsViewModel.clearProductDetail()
+                    mainMenuViewModel.openProducts()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
+                }
+            }
+        })
     }
 
     private fun setupViews() {
@@ -160,6 +179,7 @@ class MainActivity : AppCompatActivity() {
         menuAdminButton = findViewById(R.id.menuAdminButton)
         authSection = findViewById(R.id.authSection)
         productsSection = findViewById(R.id.productsSection)
+        productDetailSection = findViewById(R.id.productDetailSection)
         userProfileSection = findViewById(R.id.userProfileSection)
         adminSection = findViewById(R.id.adminSection)
 
@@ -188,11 +208,15 @@ class MainActivity : AppCompatActivity() {
         authErrorText = findViewById(R.id.authErrorText)
         authSessionText = findViewById(R.id.authSessionText)
 
-        sellerIdInput = findViewById(R.id.sellerIdInput)
-        loadProductsButton = findViewById(R.id.loadProductsButton)
+        loadAllProductsButton = findViewById(R.id.loadAllProductsButton)
         productsLoadingBar = findViewById(R.id.productsLoadingBar)
         productsErrorText = findViewById(R.id.productsErrorText)
         productsList = findViewById(R.id.productsList)
+        productDetailBackButton = findViewById(R.id.productDetailBackButton)
+        productDetailTitle = findViewById(R.id.productDetailTitle)
+        productDetailBody = findViewById(R.id.productDetailBody)
+        productDetailLoadingBar = findViewById(R.id.productDetailLoadingBar)
+        productDetailErrorText = findViewById(R.id.productDetailErrorText)
 
         userProfileLookupUserIdInput = findViewById(R.id.userProfileLookupUserIdInput)
         userProfileLoadByIdButton = findViewById(R.id.userProfileLoadByIdButton)
@@ -231,7 +255,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun bindActions() {
         menuAuthButton.setOnClickListener { mainMenuViewModel.openAuth() }
-        menuProductsButton.setOnClickListener { mainMenuViewModel.openProducts() }
+        menuProductsButton.setOnClickListener {
+            mainMenuViewModel.openProducts()
+            productsViewModel.loadAllProducts()
+        }
         menuUserProfileButton.setOnClickListener { mainMenuViewModel.openUserProfile() }
         menuAdminButton.setOnClickListener { mainMenuViewModel.openAdmin() }
 
@@ -268,9 +295,13 @@ class MainActivity : AppCompatActivity() {
             authViewModel.logout()
         }
 
-        loadProductsButton.setOnClickListener {
-            productsViewModel.onSellerIdChanged(sellerIdInput.text.toString())
-            productsViewModel.loadProducts()
+        loadAllProductsButton.setOnClickListener {
+            productsViewModel.loadAllProducts()
+        }
+
+        productDetailBackButton.setOnClickListener {
+            productsViewModel.clearProductDetail()
+            mainMenuViewModel.openProducts()
         }
 
         userProfileLoadByIdButton.setOnClickListener {
@@ -378,7 +409,6 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 productsViewModel.uiState.collect { state ->
-                    sellerIdInput.setTextIfChanged(state.sellerIdInput)
                     productsLoadingBar.visibility = if (state.isLoading) View.VISIBLE else View.GONE
 
                     productsErrorText.text = state.errorMessage.orEmpty()
@@ -388,7 +418,20 @@ class MainActivity : AppCompatActivity() {
                         View.VISIBLE
                     }
 
+                    loadAllProductsButton.isEnabled = !state.isLoading
                     productsAdapter.submitList(state.products)
+
+                    productDetailLoadingBar.visibility = if (state.isDetailLoading) View.VISIBLE else View.GONE
+                    productDetailErrorText.text = state.detailErrorMessage.orEmpty()
+                    productDetailErrorText.visibility = if (state.detailErrorMessage.isNullOrBlank()) {
+                        View.GONE
+                    } else {
+                        View.VISIBLE
+                    }
+                    productDetailTitle.text = state.detail?.title
+                        ?: getString(R.string.product_detail_title_placeholder)
+                    productDetailBody.text = state.detail?.body
+                        ?: getString(R.string.product_detail_body_placeholder)
                 }
             }
         }
@@ -401,14 +444,6 @@ class MainActivity : AppCompatActivity() {
                     when (event) {
                         is ProductsUiEvent.ShowMessage -> {
                             showNotice(event.message)
-                        }
-
-                        is ProductsUiEvent.ShowProductDetail -> {
-                            AlertDialog.Builder(this@MainActivity)
-                                .setTitle(event.title)
-                                .setMessage(event.body)
-                                .setPositiveButton(android.R.string.ok, null)
-                                .show()
                         }
                     }
                 }
@@ -526,6 +561,7 @@ class MainActivity : AppCompatActivity() {
             MainDestination.AUTH -> {
                 authSection.visibility = View.VISIBLE
                 productsSection.visibility = View.GONE
+                productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
                 menuAuthButton.isEnabled = false
@@ -537,6 +573,7 @@ class MainActivity : AppCompatActivity() {
             MainDestination.PRODUCTS -> {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.VISIBLE
+                productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
                 menuAuthButton.isEnabled = true
@@ -545,9 +582,22 @@ class MainActivity : AppCompatActivity() {
                 menuAdminButton.isEnabled = true
             }
 
+            MainDestination.PRODUCT_DETAIL -> {
+                authSection.visibility = View.GONE
+                productsSection.visibility = View.GONE
+                productDetailSection.visibility = View.VISIBLE
+                userProfileSection.visibility = View.GONE
+                adminSection.visibility = View.GONE
+                menuAuthButton.isEnabled = true
+                menuProductsButton.isEnabled = true
+                menuUserProfileButton.isEnabled = true
+                menuAdminButton.isEnabled = true
+            }
+
             MainDestination.USER_PROFILE -> {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
+                productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.VISIBLE
                 adminSection.visibility = View.GONE
                 menuAuthButton.isEnabled = true
@@ -559,6 +609,7 @@ class MainActivity : AppCompatActivity() {
             MainDestination.ADMIN -> {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
+                productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.VISIBLE
                 menuAuthButton.isEnabled = true

@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 class ProductsViewModel : ViewModel() {
     private val repository = ProductsRepository(ApiClient.productsApi)
@@ -22,24 +21,7 @@ class ProductsViewModel : ViewModel() {
     private val _events = MutableSharedFlow<ProductsUiEvent>()
     val events = _events.asSharedFlow()
 
-    fun onSellerIdChanged(value: String) {
-        _uiState.update { current ->
-            current.copy(
-                sellerIdInput = value.trim(),
-                errorMessage = null,
-            )
-        }
-    }
-
-    fun loadProducts() {
-        val sellerId = uiState.value.sellerIdInput
-        val validatedId = validateUuidOrNull(sellerId)
-
-        if (validatedId == null) {
-            _uiState.update { it.copy(errorMessage = "Seller ID must be a valid UUID") }
-            return
-        }
-
+    fun loadAllProducts() {
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -49,7 +31,7 @@ class ProductsViewModel : ViewModel() {
                 )
             }
 
-            val result = repository.listBySeller(validatedId)
+            val result = repository.listAllProducts()
             result.fold(
                 onSuccess = { products ->
                     _uiState.update {
@@ -74,30 +56,46 @@ class ProductsViewModel : ViewModel() {
 
     fun openProductDetail(productId: String) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isDetailLoading = true,
+                    detailErrorMessage = null,
+                    detail = null,
+                )
+            }
 
             val result = repository.getDetail(productId)
-            _uiState.update { it.copy(isLoading = false) }
 
             result.fold(
                 onSuccess = { detail ->
-                    _events.emit(ProductsUiEvent.ShowProductDetail(detail.title, detail.body))
+                    _uiState.update {
+                        it.copy(
+                            isDetailLoading = false,
+                            detailErrorMessage = null,
+                            detail = detail,
+                        )
+                    }
                 },
                 onFailure = { error ->
-                    _events.emit(
-                        ProductsUiEvent.ShowMessage(error.message ?: "Failed to load product detail"),
-                    )
+                    _uiState.update {
+                        it.copy(
+                            isDetailLoading = false,
+                            detailErrorMessage = error.message ?: "Failed to load product detail",
+                            detail = null,
+                        )
+                    }
                 },
             )
         }
     }
 
-    private fun validateUuidOrNull(value: String): String? {
-        return try {
-            UUID.fromString(value)
-            value
-        } catch (_: IllegalArgumentException) {
-            null
+    fun clearProductDetail() {
+        _uiState.update {
+            it.copy(
+                detail = null,
+                detailErrorMessage = null,
+                isDetailLoading = false,
+            )
         }
     }
 }

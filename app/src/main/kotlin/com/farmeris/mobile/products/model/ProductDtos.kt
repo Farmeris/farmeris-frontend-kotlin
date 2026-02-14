@@ -35,3 +35,10 @@ data class TagDto(
     val name: String?,
     val price: BigDecimal?,
 )
+
+data class PublicUserInfoDto(
+    val id: String,
+    val username: String,
+    val email: String,
+    val role: String,
+)

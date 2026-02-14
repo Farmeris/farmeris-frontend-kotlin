@@ -5,10 +5,39 @@ import com.farmeris.mobile.products.api.ProductsApi
 import com.farmeris.mobile.products.model.ProductDetail
 import com.farmeris.mobile.products.model.ProductResponseDto
 import com.farmeris.mobile.products.model.ProductListItem
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import retrofit2.HttpException
 
 class ProductsRepository(
     private val productsApi: ProductsApi,
 ) {
+    suspend fun listAllProducts(): Result<List<ProductListItem>> = runCatching {
+        val users = productsApi.listAllUsersPublic()
+
+        val allProducts = coroutineScope {
+            users.map { user ->
+                async {
+                    try {
+                        productsApi.listProductsBySeller(user.id)
+                    } catch (error: HttpException) {
+                        if (error.code() == 404) {
+                            emptyList()
+                        } else {
+                            throw error
+                        }
+                    }
+                }
+            }.awaitAll().flatten()
+        }
+
+        allProducts
+            .distinctBy { it.product.id }
+            .map { it.toListItem() }
+            .sortedBy { it.title.lowercase() }
+    }
+
     suspend fun listBySeller(userId: String): Result<List<ProductListItem>> = runCatching {
         productsApi.listProductsBySeller(userId).map { it.toListItem() }
     }
