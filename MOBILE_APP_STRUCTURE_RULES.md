@@ -2,17 +2,18 @@
 
 ## Goal
 Build a sustainable Kotlin mobile codebase with Rust-like discipline:
-- feature-first structure
+- domain-first structure
 - strict module boundaries
 - clear ownership
 - routing/wiring separated from implementation
 
 ## 1. Structure Principles
-- Organize by feature/domain, not by technical layer globally.
-- Keep each feature self-contained.
+- Organize by domain, not by technical layer globally.
+- Keep each domain self-contained.
 - Keep wiring files thin and dedicated to registration/navigation/DI only.
 - Prefer explicit dependencies over hidden coupling.
 - Avoid shared mutable global state.
+- Every directory must have a clear ownership reason. If you cannot justify it, remove it.
 
 ## 2. Top-Level Module Layout
 Use Gradle modules, not one giant `app` module.
@@ -27,11 +28,11 @@ Use Gradle modules, not one giant `app` module.
 :core:navigation
 :core:testing
 
-:feature:auth
-:feature:products
-:feature:user-profile
-:feature:app-settings
-:feature:location
+:auth
+:products
+:user-profile
+:app-settings
+:location
 ```
 
 Optional:
@@ -42,17 +43,17 @@ Optional:
 ```
 
 ## 3. Dependency Direction Rules
-- `:app` may depend on all `:feature:*` and `:core:*` modules.
-- `:feature:*` modules may depend only on `:core:*` modules.
-- Features must not depend directly on other feature internals.
-- If cross-feature access is needed, expose a small `api` package or dedicated interface module.
+- `:app` may depend on all domain modules and all `:core:*` modules.
+- Domain modules may depend only on `:core:*` modules.
+- Domains must not depend directly on other domain internals.
+- If cross-domain access is needed, expose a small `api` package or dedicated interface module.
 - No cyclic module dependencies.
 
-## 4. Feature Module Internal Layout
-Each feature module follows the same internal structure.
+## 4. Domain Module Internal Layout
+Each domain module follows the same internal structure.
 
 ```text
-feature/<name>/src/main/kotlin/.../<feature>/
+<domain>/src/main/kotlin/.../<domain>/
   api/
   model/
   ui/
@@ -67,10 +68,12 @@ feature/<name>/src/main/kotlin/.../<feature>/
 ```
 
 Rules:
+- Use `src/main/kotlin` for Kotlin code (not `src/main/java`).
+- Never create a parent directory or module named `feature`.
 - `navigation/` is routing-only.
 - `di/` is binding/wiring-only.
 - UI package is isolated from transport/storage DTOs.
-- `model/` holds feature-owned types used across the module.
+- `model/` holds domain-owned types used across the module.
 
 ## 5. Core Module Ownership
 - `core:common`: shared primitives, result wrappers, constants, extensions.
@@ -90,10 +93,12 @@ Do not put feature-specific code in core modules.
 - Avoid wildcard exports and wildcard imports.
 
 ## 7. Naming Rules
-- Module names are clear nouns: `feature:products`, not abbreviations.
+- Module names are clear nouns: `:products`, not abbreviations.
+- Base package should be stable and concise (e.g. `com.farmeris.mobile`), without redundant repetition.
 - Files are explicit: `ProductsRoute.kt`, `ProductsScreen.kt`, `ProductsRepository.kt`.
 - Types are nouns, functions are verbs.
 - Avoid generic names like `Utils.kt`, `Helper.kt`, `Manager.kt` without domain prefix.
+- Avoid umbrella folder names that add no ownership value (`feature`, `misc`, `stuff`, `temp`).
 
 ## 8. Wiring File Rules
 Files responsible for wiring only:
@@ -104,7 +109,7 @@ Files responsible for wiring only:
 Wiring files must not become implementation containers.
 
 ## 9. API Contract Placement
-- Keep backend contract definitions within owning feature module.
+- Keep backend contract definitions within owning domain module.
 - Keep request/response transport models in `data/remote`.
 - Map transport models at feature boundary before UI usage.
 - Do not share raw transport models directly with UI components.
@@ -125,12 +130,14 @@ Wiring files must not become implementation containers.
 
 ## 12. Forbidden Patterns
 - One giant `app` module containing all features.
-- Cross-feature deep imports into internal packages.
+- Any directory/module named `feature`.
+- Cross-domain deep imports into internal packages.
 - Shared mutable singleton state used as global data bus.
 - Catch-all `common/utils` module holding unrelated feature code.
 - Mixing navigation, DI, UI, networking, and storage in one file.
+- Creating files/folders "just in case".
 
 ## 13. Growth Rule
-- Every new backend domain should map to a dedicated mobile feature module.
-- Preserve the same structure template for all new features.
+- Every new backend domain should map to a dedicated mobile domain module.
+- Preserve the same structure template for all domains.
 - Refactor early when a module starts becoming a dumping ground.

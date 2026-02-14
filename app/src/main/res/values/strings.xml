@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Farmeris</string>
+    <string name="products_title">Products</string>
+    <string name="products_subtitle">Enter seller UUID to load products from backend JSON API.</string>
+    <string name="seller_id_label">Seller ID (UUID)</string>
+    <string name="load_products_button">Load Products</string>
+    <string name="notice_title">Notice</string>
 </resources>
