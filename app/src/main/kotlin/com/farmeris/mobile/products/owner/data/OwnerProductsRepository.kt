@@ -10,14 +10,21 @@ import com.farmeris.mobile.products.owner.api.OwnerProductsApi
 import com.farmeris.mobile.products.owner.model.OwnerManagedProduct
 import com.farmeris.mobile.products.owner.model.OwnerManagedProductImage
 import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
+import java.net.URLConnection
 
 class OwnerProductsRepository(
     private val api: OwnerProductsApi,
 ) {
+    private val downloadClient = OkHttpClient()
+
     suspend fun createProduct(payload: CreateProductRequestDto): Result<OwnerManagedProduct> {
         return runCatching {
             api.createProduct(payload).toOwnerManagedProduct()
@@ -68,11 +75,25 @@ class OwnerProductsRepository(
         image: ProductUploadImage,
     ): Result<OwnerManagedProduct> {
         return runCatching {
-            val part = MultipartBody.Part.createFormData(
-                "image",
-                image.fileName,
-                image.bytes.toRequestBody(image.mimeType.toMediaTypeOrNull()),
+            val part = createImagePart(image)
+            api.addCardImage(productId, part).toOwnerManagedProduct()
+        }.recoverCatching { error ->
+            throw mapError(error)
+        }
+    }
+
+    suspend fun uploadCardImageFromGalleryImage(
+        productId: String,
+        image: OwnerManagedProductImage,
+    ): Result<OwnerManagedProduct> {
+        return runCatching {
+            val downloaded = downloadImage(image.url, image.fileName)
+            val uploadImage = ProductUploadImage(
+                fileName = image.fileName,
+                mimeType = downloaded.mimeType,
+                bytes = downloaded.bytes,
             )
+            val part = createImagePart(uploadImage)
             api.addCardImage(productId, part).toOwnerManagedProduct()
         }.recoverCatching { error ->
             throw mapError(error)
@@ -105,6 +126,47 @@ class OwnerProductsRepository(
         }
     }
 
+    private fun createImagePart(image: ProductUploadImage): MultipartBody.Part {
+        return MultipartBody.Part.createFormData(
+            "image",
+            image.fileName,
+            image.bytes.toRequestBody(image.mimeType.toMediaTypeOrNull()),
+        )
+    }
+
+    private suspend fun downloadImage(url: String, fallbackFileName: String): DownloadedImage {
+        return withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url(url)
+                .get()
+                .build()
+
+            downloadClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("Failed to download gallery image (${response.code})")
+                }
+
+                val body = response.body ?: throw IllegalStateException("Gallery image is empty")
+                val bytes = body.bytes()
+                if (bytes.isEmpty()) {
+                    throw IllegalStateException("Gallery image is empty")
+                }
+
+                val mimeType = response.header("Content-Type")
+                    ?.substringBefore(';')
+                    ?.trim()
+                    .takeUnless { it.isNullOrBlank() }
+                    ?: URLConnection.guessContentTypeFromName(fallbackFileName)
+                    ?: "application/octet-stream"
+
+                DownloadedImage(
+                    bytes = bytes,
+                    mimeType = mimeType,
+                )
+            }
+        }
+    }
+
     private fun extractHttpErrorMessage(error: HttpException): String {
         val code = error.code()
         val request = error.response()?.raw()?.request
@@ -130,6 +192,11 @@ class OwnerProductsRepository(
         }.getOrNull()?.ifBlank { null } ?: trimmedBody
     }
 }
+
+private data class DownloadedImage(
+    val bytes: ByteArray,
+    val mimeType: String,
+)
 
 private fun ProductResponseDto.toOwnerManagedProduct(): OwnerManagedProduct {
     return OwnerManagedProduct(

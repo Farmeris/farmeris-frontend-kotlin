@@ -413,6 +413,61 @@ class OwnerProductsViewModel : ViewModel() {
         }
     }
 
+    fun setCardImageFromGallery(imageId: String) {
+        val current = uiState.value
+        val productId = current.lastCreatedProductId
+        if (productId.isNullOrBlank()) {
+            mutableUiState.update { it.copy(uploadErrorMessage = "Create or load a product first") }
+            return
+        }
+
+        val sourceImage = current.manageGalleryImages.firstOrNull { it.id == imageId }
+        if (sourceImage == null) {
+            mutableUiState.update { it.copy(uploadErrorMessage = "Selected gallery image was not found") }
+            return
+        }
+
+        viewModelScope.launch {
+            mutableUiState.update { it.copy(isCardUploadLoading = true, uploadErrorMessage = null) }
+
+            if (current.manageCardImages.isNotEmpty()) {
+                val deleteResult = repository.deleteCardImage(productId)
+                if (deleteResult.isFailure) {
+                    mutableUiState.update {
+                        it.copy(
+                            isCardUploadLoading = false,
+                            uploadErrorMessage = deleteResult.exceptionOrNull()?.message
+                                ?: "Failed to replace current card image",
+                        )
+                    }
+                    return@launch
+                }
+            }
+
+            val uploadResult = repository.uploadCardImageFromGalleryImage(productId, sourceImage)
+            uploadResult.fold(
+                onSuccess = { updatedProduct ->
+                    mutableUiState.update {
+                        it.copy(
+                            isCardUploadLoading = false,
+                            uploadErrorMessage = null,
+                        )
+                    }
+                    setManagedProduct(updatedProduct)
+                    mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Card image set from gallery"))
+                },
+                onFailure = { error ->
+                    mutableUiState.update {
+                        it.copy(
+                            isCardUploadLoading = false,
+                            uploadErrorMessage = error.message ?: "Failed to set card image from gallery",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
     private fun setManagedProduct(product: OwnerManagedProduct) {
         mutableUiState.update {
             it.copy(

@@ -155,12 +155,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adminEmptyText: TextView
     private lateinit var adminUsersList: RecyclerView
     private var productListMode: ProductListMode = ProductListMode.BROWSE_ALL
-    private val manageGalleryImagesAdapter = OwnerProductImagesAdapter { image ->
-        ownerProductsViewModel.deleteGalleryImage(image.id)
-    }
-    private val manageCardImagesAdapter = OwnerProductImagesAdapter {
-        ownerProductsViewModel.deleteCardImage()
-    }
+    private val manageGalleryImagesAdapter = OwnerProductImagesAdapter(
+        onDeleteClicked = { image ->
+            ownerProductsViewModel.deleteGalleryImage(image.id)
+        },
+        onSetAsCardClicked = { image ->
+            ownerProductsViewModel.setCardImageFromGallery(image.id)
+        },
+    )
+    private val manageCardImagesAdapter = OwnerProductImagesAdapter(
+        onDeleteClicked = {
+            ownerProductsViewModel.deleteCardImage()
+        },
+    )
 
     private val productsAdapter = ViewerProductsAdapter { product ->
         if (productListMode == ProductListMode.MANAGE_OWNED) {
@@ -650,6 +657,9 @@ class MainActivity : AppCompatActivity() {
                     productsManageTitleInput.setTextIfChanged(state.manageTitleInput)
                     productsManageDescriptionInput.setTextIfChanged(state.manageDescriptionInput)
                     productsManageDescriptionShortInput.setTextIfChanged(state.manageDescriptionShortInput)
+                    manageGalleryImagesAdapter.setShowSetAsCardAction(
+                        value = state.manageCardImages.isEmpty(),
+                    )
                     manageGalleryImagesAdapter.submitList(state.manageGalleryImages)
                     manageCardImagesAdapter.submitList(state.manageCardImages)
                     productsManageGalleryEmptyText.visibility = if (state.manageGalleryImages.isEmpty()) {
