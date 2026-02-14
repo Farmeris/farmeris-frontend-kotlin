@@ -4,6 +4,7 @@
     <string name="main_menu_title">Main Menu</string>
     <string name="menu_auth_button">Auth</string>
     <string name="menu_products_button">Products</string>
+    <string name="menu_user_profile_button">User Profile</string>
     <string name="auth_title">Auth</string>
     <string name="auth_subtitle">Login/register with backend JSON API and keep an active session.</string>
     <string name="auth_login_label">Login or email</string>
@@ -33,4 +34,22 @@
     <string name="seller_id_label">Seller ID (UUID)</string>
     <string name="load_products_button">Load Products</string>
     <string name="notice_title">Notice</string>
+
+    <string name="user_profile_title">User Profile</string>
+    <string name="user_profile_subtitle">Load any profile by user ID, or manage your own profile when logged in.</string>
+    <string name="user_profile_lookup_user_id_label">Lookup user ID (UUID)</string>
+    <string name="user_profile_load_button">Load by User ID</string>
+    <string name="user_profile_load_my_button">Load My Profile</string>
+    <string name="user_profile_name_label">Name</string>
+    <string name="user_profile_owner_label">Owner</string>
+    <string name="user_profile_contact_label">Contact</string>
+    <string name="user_profile_address_label">Address</string>
+    <string name="user_profile_business_registration_label">Business registration number</string>
+    <string name="user_profile_tax_id_label">Tax ID</string>
+    <string name="user_profile_vat_label">VAT number</string>
+    <string name="user_profile_legal_address_label">Legal address</string>
+    <string name="user_profile_save_button">Save (POST)</string>
+    <string name="user_profile_update_button">Update (PUT)</string>
+    <string name="user_profile_delete_button">Delete My Profile</string>
+    <string name="user_profile_summary_empty">No loaded profile</string>
 </resources>

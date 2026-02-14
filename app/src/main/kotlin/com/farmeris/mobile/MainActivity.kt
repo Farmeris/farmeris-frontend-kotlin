@@ -25,17 +25,22 @@ import com.farmeris.mobile.navigation.MainMenuViewModel
 import com.farmeris.mobile.products.ui.ProductsAdapter
 import com.farmeris.mobile.products.ui.ProductsUiEvent
 import com.farmeris.mobile.products.ui.ProductsViewModel
+import com.farmeris.mobile.userprofile.ui.UserProfileUiEvent
+import com.farmeris.mobile.userprofile.ui.UserProfileViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private val productsViewModel: ProductsViewModel by viewModels()
     private val authViewModel: AuthViewModel by viewModels()
+    private val userProfileViewModel: UserProfileViewModel by viewModels()
     private val mainMenuViewModel: MainMenuViewModel by viewModels()
 
     private lateinit var menuAuthButton: Button
     private lateinit var menuProductsButton: Button
+    private lateinit var menuUserProfileButton: Button
     private lateinit var authSection: View
     private lateinit var productsSection: View
+    private lateinit var userProfileSection: View
 
     private lateinit var authModeContainer: View
     private lateinit var authModeLoginButton: Button
@@ -67,6 +72,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var productsLoadingBar: ProgressBar
     private lateinit var productsErrorText: TextView
     private lateinit var productsList: RecyclerView
+
+    private lateinit var userProfileLookupUserIdInput: EditText
+    private lateinit var userProfileLoadByIdButton: Button
+    private lateinit var userProfileLoadMineButton: Button
+    private lateinit var userProfileLoadingBar: ProgressBar
+    private lateinit var userProfileErrorText: TextView
+    private lateinit var userProfileSummaryText: TextView
+    private lateinit var userProfileNameInput: EditText
+    private lateinit var userProfileOwnerInput: EditText
+    private lateinit var userProfileContactInput: EditText
+    private lateinit var userProfileAddressInput: EditText
+    private lateinit var userProfileBusinessRegistrationInput: EditText
+    private lateinit var userProfileTaxIdInput: EditText
+    private lateinit var userProfileVatNumberInput: EditText
+    private lateinit var userProfileLegalAddressInput: EditText
+    private lateinit var userProfileSaveButton: Button
+    private lateinit var userProfileUpdateButton: Button
+    private lateinit var userProfileDeleteButton: Button
 
     private val productsAdapter = ProductsAdapter { product ->
         productsViewModel.openProductDetail(product.id)
@@ -102,13 +125,17 @@ class MainActivity : AppCompatActivity() {
         collectAuthEvents()
         collectProductsUiState()
         collectProductsEvents()
+        collectUserProfileUiState()
+        collectUserProfileEvents()
     }
 
     private fun setupViews() {
         menuAuthButton = findViewById(R.id.menuAuthButton)
         menuProductsButton = findViewById(R.id.menuProductsButton)
+        menuUserProfileButton = findViewById(R.id.menuUserProfileButton)
         authSection = findViewById(R.id.authSection)
         productsSection = findViewById(R.id.productsSection)
+        userProfileSection = findViewById(R.id.userProfileSection)
 
         authModeContainer = findViewById(R.id.authModeContainer)
         authModeLoginButton = findViewById(R.id.authModeLoginButton)
@@ -140,6 +167,24 @@ class MainActivity : AppCompatActivity() {
         productsLoadingBar = findViewById(R.id.productsLoadingBar)
         productsErrorText = findViewById(R.id.productsErrorText)
         productsList = findViewById(R.id.productsList)
+
+        userProfileLookupUserIdInput = findViewById(R.id.userProfileLookupUserIdInput)
+        userProfileLoadByIdButton = findViewById(R.id.userProfileLoadByIdButton)
+        userProfileLoadMineButton = findViewById(R.id.userProfileLoadMineButton)
+        userProfileLoadingBar = findViewById(R.id.userProfileLoadingBar)
+        userProfileErrorText = findViewById(R.id.userProfileErrorText)
+        userProfileSummaryText = findViewById(R.id.userProfileSummaryText)
+        userProfileNameInput = findViewById(R.id.userProfileNameInput)
+        userProfileOwnerInput = findViewById(R.id.userProfileOwnerInput)
+        userProfileContactInput = findViewById(R.id.userProfileContactInput)
+        userProfileAddressInput = findViewById(R.id.userProfileAddressInput)
+        userProfileBusinessRegistrationInput = findViewById(R.id.userProfileBusinessRegistrationInput)
+        userProfileTaxIdInput = findViewById(R.id.userProfileTaxIdInput)
+        userProfileVatNumberInput = findViewById(R.id.userProfileVatNumberInput)
+        userProfileLegalAddressInput = findViewById(R.id.userProfileLegalAddressInput)
+        userProfileSaveButton = findViewById(R.id.userProfileSaveButton)
+        userProfileUpdateButton = findViewById(R.id.userProfileUpdateButton)
+        userProfileDeleteButton = findViewById(R.id.userProfileDeleteButton)
     }
 
     private fun setupList() {
@@ -150,6 +195,7 @@ class MainActivity : AppCompatActivity() {
     private fun bindActions() {
         menuAuthButton.setOnClickListener { mainMenuViewModel.openAuth() }
         menuProductsButton.setOnClickListener { mainMenuViewModel.openProducts() }
+        menuUserProfileButton.setOnClickListener { mainMenuViewModel.openUserProfile() }
 
         authModeLoginButton.setOnClickListener { authViewModel.switchToLoginMode() }
         authModeRegisterButton.setOnClickListener { authViewModel.switchToRegisterMode() }
@@ -182,6 +228,29 @@ class MainActivity : AppCompatActivity() {
         loadProductsButton.setOnClickListener {
             productsViewModel.onSellerIdChanged(sellerIdInput.text.toString())
             productsViewModel.loadProducts()
+        }
+
+        userProfileLoadByIdButton.setOnClickListener {
+            userProfileViewModel.onLookupUserIdChanged(userProfileLookupUserIdInput.text.toString())
+            userProfileViewModel.loadByLookupUserId()
+        }
+
+        userProfileLoadMineButton.setOnClickListener {
+            userProfileViewModel.loadMine()
+        }
+
+        userProfileSaveButton.setOnClickListener {
+            syncUserProfileFormInputs()
+            userProfileViewModel.saveMine()
+        }
+
+        userProfileUpdateButton.setOnClickListener {
+            syncUserProfileFormInputs()
+            userProfileViewModel.updateMine()
+        }
+
+        userProfileDeleteButton.setOnClickListener {
+            userProfileViewModel.deleteMine()
         }
     }
 
@@ -296,20 +365,83 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun collectUserProfileUiState() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                userProfileViewModel.uiState.collect { state ->
+                    userProfileLookupUserIdInput.setTextIfChanged(state.lookupUserIdInput)
+                    userProfileNameInput.setTextIfChanged(state.nameInput)
+                    userProfileOwnerInput.setTextIfChanged(state.ownerInput)
+                    userProfileContactInput.setTextIfChanged(state.contactInput)
+                    userProfileAddressInput.setTextIfChanged(state.addressInput)
+                    userProfileBusinessRegistrationInput
+                        .setTextIfChanged(state.businessRegistrationNumberInput)
+                    userProfileTaxIdInput.setTextIfChanged(state.taxIdInput)
+                    userProfileVatNumberInput.setTextIfChanged(state.vatNumberInput)
+                    userProfileLegalAddressInput.setTextIfChanged(state.legalAddressInput)
+
+                    userProfileLoadingBar.visibility = if (state.isLoading) View.VISIBLE else View.GONE
+
+                    userProfileErrorText.text = state.errorMessage.orEmpty()
+                    userProfileErrorText.visibility = if (state.errorMessage.isNullOrBlank()) {
+                        View.GONE
+                    } else {
+                        View.VISIBLE
+                    }
+
+                    userProfileSummaryText.text = state.loadedProfile?.summary()
+                        ?: getString(R.string.user_profile_summary_empty)
+
+                    val canMutateMine = state.hasSession && !state.isLoading
+                    userProfileLoadByIdButton.isEnabled = !state.isLoading
+                    userProfileLoadMineButton.isEnabled = canMutateMine
+                    userProfileSaveButton.isEnabled = canMutateMine
+                    userProfileUpdateButton.isEnabled = canMutateMine
+                    userProfileDeleteButton.isEnabled = canMutateMine
+                }
+            }
+        }
+    }
+
+    private fun collectUserProfileEvents() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                userProfileViewModel.events.collect { event ->
+                    when (event) {
+                        is UserProfileUiEvent.ShowMessage -> showNotice(event.message)
+                    }
+                }
+            }
+        }
+    }
+
     private fun renderDestination(destination: MainDestination) {
         when (destination) {
             MainDestination.AUTH -> {
                 authSection.visibility = View.VISIBLE
                 productsSection.visibility = View.GONE
+                userProfileSection.visibility = View.GONE
                 menuAuthButton.isEnabled = false
                 menuProductsButton.isEnabled = true
+                menuUserProfileButton.isEnabled = true
             }
 
             MainDestination.PRODUCTS -> {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.VISIBLE
+                userProfileSection.visibility = View.GONE
                 menuAuthButton.isEnabled = true
                 menuProductsButton.isEnabled = false
+                menuUserProfileButton.isEnabled = true
+            }
+
+            MainDestination.USER_PROFILE -> {
+                authSection.visibility = View.GONE
+                productsSection.visibility = View.GONE
+                userProfileSection.visibility = View.VISIBLE
+                menuAuthButton.isEnabled = true
+                menuProductsButton.isEnabled = true
+                menuUserProfileButton.isEnabled = false
             }
         }
     }
@@ -332,5 +464,18 @@ class MainActivity : AppCompatActivity() {
             setText(newValue)
             setSelection(newValue.length)
         }
+    }
+
+    private fun syncUserProfileFormInputs() {
+        userProfileViewModel.onNameChanged(userProfileNameInput.text.toString())
+        userProfileViewModel.onOwnerChanged(userProfileOwnerInput.text.toString())
+        userProfileViewModel.onContactChanged(userProfileContactInput.text.toString())
+        userProfileViewModel.onAddressChanged(userProfileAddressInput.text.toString())
+        userProfileViewModel.onBusinessRegistrationNumberChanged(
+            userProfileBusinessRegistrationInput.text.toString(),
+        )
+        userProfileViewModel.onTaxIdChanged(userProfileTaxIdInput.text.toString())
+        userProfileViewModel.onVatNumberChanged(userProfileVatNumberInput.text.toString())
+        userProfileViewModel.onLegalAddressChanged(userProfileLegalAddressInput.text.toString())
     }
 }

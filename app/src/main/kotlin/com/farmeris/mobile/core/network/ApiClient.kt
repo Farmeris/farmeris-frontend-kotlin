@@ -3,6 +3,7 @@ package com.farmeris.mobile.core.network
 import com.farmeris.mobile.BuildConfig
 import com.farmeris.mobile.auth.api.AuthApi
 import com.farmeris.mobile.products.api.ProductsApi
+import com.farmeris.mobile.userprofile.api.UserProfileApi
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -28,5 +29,9 @@ object ApiClient {
 
     val authApi: AuthApi by lazy {
         retrofit.create(AuthApi::class.java)
+    }
+
+    val userProfileApi: UserProfileApi by lazy {
+        retrofit.create(UserProfileApi::class.java)
     }
 }
