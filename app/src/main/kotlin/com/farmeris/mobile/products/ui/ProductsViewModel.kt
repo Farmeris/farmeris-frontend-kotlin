@@ -159,6 +159,7 @@ class ProductsViewModel : ViewModel() {
                             products = withProductAtTop(state.products, product),
                         )
                     }
+                    _events.emit(ProductsUiEvent.OpenProductMedia(product.id))
                     _events.emit(ProductsUiEvent.ShowMessage("Product created"))
                 },
                 onFailure = { error ->

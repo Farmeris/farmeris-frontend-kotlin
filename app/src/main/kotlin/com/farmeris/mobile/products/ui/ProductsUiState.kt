@@ -26,4 +26,5 @@ data class ProductsUiState(
 
 sealed interface ProductsUiEvent {
     data class ShowMessage(val message: String) : ProductsUiEvent
+    data class OpenProductMedia(val productId: String) : ProductsUiEvent
 }

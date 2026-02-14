@@ -87,7 +87,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var productsErrorText: TextView
     private lateinit var productsList: RecyclerView
     private lateinit var productsCreateSection: View
+    private lateinit var productsMediaSection: View
     private lateinit var productsCreateBackButton: Button
+    private lateinit var productsMediaBackButton: Button
     private lateinit var productsCreateTitleInput: EditText
     private lateinit var productsCreateDescriptionInput: EditText
     private lateinit var productsCreateDescriptionShortInput: EditText
@@ -208,6 +210,10 @@ class MainActivity : AppCompatActivity() {
                         mainMenuViewModel.openProducts()
                     }
 
+                    MainDestination.PRODUCT_MEDIA -> {
+                        mainMenuViewModel.openProducts()
+                    }
+
                     else -> {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
@@ -260,7 +266,9 @@ class MainActivity : AppCompatActivity() {
         productsErrorText = findViewById(R.id.productsErrorText)
         productsList = findViewById(R.id.productsList)
         productsCreateSection = findViewById(R.id.productsCreateSection)
+        productsMediaSection = findViewById(R.id.productsMediaSection)
         productsCreateBackButton = findViewById(R.id.productsCreateBackButton)
+        productsMediaBackButton = findViewById(R.id.productsMediaBackButton)
         productsCreateTitleInput = findViewById(R.id.productsCreateTitleInput)
         productsCreateDescriptionInput = findViewById(R.id.productsCreateDescriptionInput)
         productsCreateDescriptionShortInput = findViewById(R.id.productsCreateDescriptionShortInput)
@@ -392,6 +400,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         productsCreateBackButton.setOnClickListener {
+            mainMenuViewModel.openProducts()
+        }
+
+        productsMediaBackButton.setOnClickListener {
             mainMenuViewModel.openProducts()
         }
 
@@ -581,6 +593,10 @@ class MainActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 productsViewModel.events.collect { event ->
                     when (event) {
+                        is ProductsUiEvent.OpenProductMedia -> {
+                            mainMenuViewModel.openProductMedia()
+                        }
+
                         is ProductsUiEvent.ShowMessage -> {
                             showNotice(event.message)
                         }
@@ -701,6 +717,7 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.VISIBLE
                 productsSection.visibility = View.GONE
                 productsCreateSection.visibility = View.GONE
+                productsMediaSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -714,6 +731,7 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.VISIBLE
                 productsCreateSection.visibility = View.GONE
+                productsMediaSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -727,6 +745,21 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
                 productsCreateSection.visibility = View.VISIBLE
+                productsMediaSection.visibility = View.GONE
+                productDetailSection.visibility = View.GONE
+                userProfileSection.visibility = View.GONE
+                adminSection.visibility = View.GONE
+                menuAuthButton.isEnabled = true
+                menuProductsButton.isEnabled = true
+                menuUserProfileButton.isEnabled = true
+                menuAdminButton.isEnabled = true
+            }
+
+            MainDestination.PRODUCT_MEDIA -> {
+                authSection.visibility = View.GONE
+                productsSection.visibility = View.GONE
+                productsCreateSection.visibility = View.GONE
+                productsMediaSection.visibility = View.VISIBLE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -740,6 +773,7 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
                 productsCreateSection.visibility = View.GONE
+                productsMediaSection.visibility = View.GONE
                 productDetailSection.visibility = View.VISIBLE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -753,6 +787,7 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
                 productsCreateSection.visibility = View.GONE
+                productsMediaSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.VISIBLE
                 adminSection.visibility = View.GONE
@@ -766,6 +801,7 @@ class MainActivity : AppCompatActivity() {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
                 productsCreateSection.visibility = View.GONE
+                productsMediaSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.VISIBLE
