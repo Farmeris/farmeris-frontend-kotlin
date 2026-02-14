@@ -16,10 +16,15 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.farmeris.mobile.admin.model.toListItem
+import com.farmeris.mobile.admin.ui.AdminUiEvent
+import com.farmeris.mobile.admin.ui.AdminUsersAdapter
+import com.farmeris.mobile.admin.ui.AdminViewModel
 import com.farmeris.mobile.auth.oauth.GoogleOAuthActivity
 import com.farmeris.mobile.auth.ui.AuthMode
 import com.farmeris.mobile.auth.ui.AuthUiEvent
 import com.farmeris.mobile.auth.ui.AuthViewModel
+import com.farmeris.mobile.core.rbac.RbacPolicy
 import com.farmeris.mobile.navigation.MainDestination
 import com.farmeris.mobile.navigation.MainMenuViewModel
 import com.farmeris.mobile.products.ui.ProductsAdapter
@@ -33,14 +38,17 @@ class MainActivity : AppCompatActivity() {
     private val productsViewModel: ProductsViewModel by viewModels()
     private val authViewModel: AuthViewModel by viewModels()
     private val userProfileViewModel: UserProfileViewModel by viewModels()
+    private val adminViewModel: AdminViewModel by viewModels()
     private val mainMenuViewModel: MainMenuViewModel by viewModels()
 
     private lateinit var menuAuthButton: Button
     private lateinit var menuProductsButton: Button
     private lateinit var menuUserProfileButton: Button
+    private lateinit var menuAdminButton: Button
     private lateinit var authSection: View
     private lateinit var productsSection: View
     private lateinit var userProfileSection: View
+    private lateinit var adminSection: View
 
     private lateinit var authModeContainer: View
     private lateinit var authModeLoginButton: Button
@@ -91,8 +99,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var userProfileUpdateButton: Button
     private lateinit var userProfileDeleteButton: Button
 
+    private lateinit var adminCurrentRoleText: TextView
+    private lateinit var adminAccessHintText: TextView
+    private lateinit var adminLoadUsersButton: Button
+    private lateinit var adminLoadingBar: ProgressBar
+    private lateinit var adminErrorText: TextView
+    private lateinit var adminEmptyText: TextView
+    private lateinit var adminUsersList: RecyclerView
+
     private val productsAdapter = ProductsAdapter { product ->
         productsViewModel.openProductDetail(product.id)
+    }
+
+    private val adminUsersAdapter = AdminUsersAdapter { item ->
+        adminViewModel.promoteBuyerToSeller(item.id)
     }
 
     private val googleOauthLauncher = registerForActivityResult(
@@ -104,9 +124,11 @@ class MainActivity : AppCompatActivity() {
             result.resultCode == RESULT_OK -> {
                 showNotice(getString(R.string.auth_oauth_success))
             }
+
             !errorMessage.isNullOrBlank() -> {
                 showNotice(errorMessage)
             }
+
             result.resultCode == RESULT_CANCELED -> {
                 showNotice(getString(R.string.auth_oauth_cancelled))
             }
@@ -118,7 +140,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         setupViews()
-        setupList()
+        setupLists()
         bindActions()
         collectMainMenuState()
         collectAuthUiState()
@@ -127,15 +149,19 @@ class MainActivity : AppCompatActivity() {
         collectProductsEvents()
         collectUserProfileUiState()
         collectUserProfileEvents()
+        collectAdminUiState()
+        collectAdminEvents()
     }
 
     private fun setupViews() {
         menuAuthButton = findViewById(R.id.menuAuthButton)
         menuProductsButton = findViewById(R.id.menuProductsButton)
         menuUserProfileButton = findViewById(R.id.menuUserProfileButton)
+        menuAdminButton = findViewById(R.id.menuAdminButton)
         authSection = findViewById(R.id.authSection)
         productsSection = findViewById(R.id.productsSection)
         userProfileSection = findViewById(R.id.userProfileSection)
+        adminSection = findViewById(R.id.adminSection)
 
         authModeContainer = findViewById(R.id.authModeContainer)
         authModeLoginButton = findViewById(R.id.authModeLoginButton)
@@ -185,17 +211,29 @@ class MainActivity : AppCompatActivity() {
         userProfileSaveButton = findViewById(R.id.userProfileSaveButton)
         userProfileUpdateButton = findViewById(R.id.userProfileUpdateButton)
         userProfileDeleteButton = findViewById(R.id.userProfileDeleteButton)
+
+        adminCurrentRoleText = findViewById(R.id.adminCurrentRoleText)
+        adminAccessHintText = findViewById(R.id.adminAccessHintText)
+        adminLoadUsersButton = findViewById(R.id.adminLoadUsersButton)
+        adminLoadingBar = findViewById(R.id.adminLoadingBar)
+        adminErrorText = findViewById(R.id.adminErrorText)
+        adminEmptyText = findViewById(R.id.adminEmptyText)
+        adminUsersList = findViewById(R.id.adminUsersList)
     }
 
-    private fun setupList() {
+    private fun setupLists() {
         productsList.layoutManager = LinearLayoutManager(this)
         productsList.adapter = productsAdapter
+
+        adminUsersList.layoutManager = LinearLayoutManager(this)
+        adminUsersList.adapter = adminUsersAdapter
     }
 
     private fun bindActions() {
         menuAuthButton.setOnClickListener { mainMenuViewModel.openAuth() }
         menuProductsButton.setOnClickListener { mainMenuViewModel.openProducts() }
         menuUserProfileButton.setOnClickListener { mainMenuViewModel.openUserProfile() }
+        menuAdminButton.setOnClickListener { mainMenuViewModel.openAdmin() }
 
         authModeLoginButton.setOnClickListener { authViewModel.switchToLoginMode() }
         authModeRegisterButton.setOnClickListener { authViewModel.switchToRegisterMode() }
@@ -257,6 +295,10 @@ class MainActivity : AppCompatActivity() {
         userProfileDeleteButton.setOnClickListener {
             userProfileViewModel.deleteMine()
         }
+
+        adminLoadUsersButton.setOnClickListener {
+            adminViewModel.loadUsers()
+        }
     }
 
     private fun collectMainMenuState() {
@@ -305,6 +347,10 @@ class MainActivity : AppCompatActivity() {
                     authRegisterButton.visibility = if (isLoginMode) View.GONE else View.VISIBLE
                     authModeLoginButton.isEnabled = !isLoginMode
                     authModeRegisterButton.isEnabled = isLoginMode
+
+                    val canAccessAdmin = RbacPolicy.canAccessAdmin(state.session?.role)
+                    mainMenuViewModel.setAdminAccess(canAccessAdmin)
+                    menuAdminButton.visibility = if (canAccessAdmin) View.VISIBLE else View.GONE
                 }
             }
         }
@@ -420,33 +466,105 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun collectAdminUiState() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                adminViewModel.uiState.collect { state ->
+                    adminCurrentRoleText.text = getString(
+                        R.string.admin_current_role_format,
+                        state.currentRole.wireValue,
+                    )
+                    adminAccessHintText.visibility = if (state.hasAdminAccess) View.GONE else View.VISIBLE
+
+                    adminLoadingBar.visibility = if (state.isLoading) View.VISIBLE else View.GONE
+
+                    adminErrorText.text = state.errorMessage.orEmpty()
+                    adminErrorText.visibility = if (state.errorMessage.isNullOrBlank()) {
+                        View.GONE
+                    } else {
+                        View.VISIBLE
+                    }
+
+                    val isBusy = state.isLoading || state.promotingUserId != null
+                    adminLoadUsersButton.isEnabled = state.hasAdminAccess && !isBusy
+
+                    adminEmptyText.visibility = if (
+                        !state.isLoading &&
+                        state.users.isEmpty() &&
+                        state.errorMessage.isNullOrBlank() &&
+                        state.hasAdminAccess
+                    ) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
+
+                    adminUsersAdapter.submitList(
+                        state.users.map { user ->
+                            user.toListItem(isPromoting = state.promotingUserId == user.id)
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    private fun collectAdminEvents() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                adminViewModel.events.collect { event ->
+                    when (event) {
+                        is AdminUiEvent.ShowMessage -> showNotice(event.message)
+                    }
+                }
+            }
+        }
+    }
+
     private fun renderDestination(destination: MainDestination) {
         when (destination) {
             MainDestination.AUTH -> {
                 authSection.visibility = View.VISIBLE
                 productsSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
+                adminSection.visibility = View.GONE
                 menuAuthButton.isEnabled = false
                 menuProductsButton.isEnabled = true
                 menuUserProfileButton.isEnabled = true
+                menuAdminButton.isEnabled = true
             }
 
             MainDestination.PRODUCTS -> {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.VISIBLE
                 userProfileSection.visibility = View.GONE
+                adminSection.visibility = View.GONE
                 menuAuthButton.isEnabled = true
                 menuProductsButton.isEnabled = false
                 menuUserProfileButton.isEnabled = true
+                menuAdminButton.isEnabled = true
             }
 
             MainDestination.USER_PROFILE -> {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
                 userProfileSection.visibility = View.VISIBLE
+                adminSection.visibility = View.GONE
                 menuAuthButton.isEnabled = true
                 menuProductsButton.isEnabled = true
                 menuUserProfileButton.isEnabled = false
+                menuAdminButton.isEnabled = true
+            }
+
+            MainDestination.ADMIN -> {
+                authSection.visibility = View.GONE
+                productsSection.visibility = View.GONE
+                userProfileSection.visibility = View.GONE
+                adminSection.visibility = View.VISIBLE
+                menuAuthButton.isEnabled = true
+                menuProductsButton.isEnabled = true
+                menuUserProfileButton.isEnabled = true
+                menuAdminButton.isEnabled = false
             }
         }
     }

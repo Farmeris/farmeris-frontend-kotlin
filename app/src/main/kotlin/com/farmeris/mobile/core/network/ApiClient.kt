@@ -1,6 +1,7 @@
 package com.farmeris.mobile.core.network
 
 import com.farmeris.mobile.BuildConfig
+import com.farmeris.mobile.admin.api.AdminApi
 import com.farmeris.mobile.auth.api.AuthApi
 import com.farmeris.mobile.products.api.ProductsApi
 import com.farmeris.mobile.userprofile.api.UserProfileApi
@@ -33,5 +34,9 @@ object ApiClient {
 
     val userProfileApi: UserProfileApi by lazy {
         retrofit.create(UserProfileApi::class.java)
+    }
+
+    val adminApi: AdminApi by lazy {
+        retrofit.create(AdminApi::class.java)
     }
 }

@@ -4,4 +4,5 @@ enum class MainDestination {
     AUTH,
     PRODUCTS,
     USER_PROFILE,
+    ADMIN,
 }

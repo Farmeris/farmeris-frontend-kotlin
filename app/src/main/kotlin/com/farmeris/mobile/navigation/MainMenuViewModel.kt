@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 class MainMenuViewModel : ViewModel() {
     private val mutableDestination = MutableStateFlow(MainDestination.AUTH)
     val destination: StateFlow<MainDestination> = mutableDestination.asStateFlow()
+    private var adminAccessEnabled: Boolean = false
 
     fun openAuth() {
         mutableDestination.value = MainDestination.AUTH
@@ -19,5 +20,18 @@ class MainMenuViewModel : ViewModel() {
 
     fun openUserProfile() {
         mutableDestination.value = MainDestination.USER_PROFILE
+    }
+
+    fun openAdmin() {
+        if (adminAccessEnabled) {
+            mutableDestination.value = MainDestination.ADMIN
+        }
+    }
+
+    fun setAdminAccess(enabled: Boolean) {
+        adminAccessEnabled = enabled
+        if (!enabled && mutableDestination.value == MainDestination.ADMIN) {
+            mutableDestination.value = MainDestination.AUTH
+        }
     }
 }

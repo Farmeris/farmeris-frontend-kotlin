@@ -5,6 +5,7 @@
     <string name="menu_auth_button">Auth</string>
     <string name="menu_products_button">Products</string>
     <string name="menu_user_profile_button">User Profile</string>
+    <string name="menu_admin_button">Admin</string>
     <string name="auth_title">Auth</string>
     <string name="auth_subtitle">Login/register with backend JSON API and keep an active session.</string>
     <string name="auth_login_label">Login or email</string>
@@ -52,4 +53,15 @@
     <string name="user_profile_update_button">Update (PUT)</string>
     <string name="user_profile_delete_button">Delete My Profile</string>
     <string name="user_profile_summary_empty">No loaded profile</string>
+
+    <string name="admin_title">Admin</string>
+    <string name="admin_subtitle">Manage user roles. Promote buyer accounts to seller.</string>
+    <string name="admin_current_role_format">Your role: %1$s</string>
+    <string name="admin_access_hint">Moderator, admin, or superadmin role is required.</string>
+    <string name="admin_load_users_button">Load Users</string>
+    <string name="admin_user_role_format">Role: %1$s</string>
+    <string name="admin_user_verified_format">Verified: %1$s</string>
+    <string name="admin_promote_button">Promote To Seller</string>
+    <string name="admin_promoting_button">Promoting...</string>
+    <string name="admin_no_users">No users found</string>
 </resources>
