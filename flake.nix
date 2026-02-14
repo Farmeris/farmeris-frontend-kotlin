@@ -53,6 +53,9 @@
             echo ""
             echo "3. Build & install:"
             echo "   ./gradlew uninstallDebug installDebug"
+            echo ""
+            echo "4. Monitor API Logs:"
+            echo "   adb logcat -s FarmerisApi"
             echo "-------------------------------------------"
           '';
         };
