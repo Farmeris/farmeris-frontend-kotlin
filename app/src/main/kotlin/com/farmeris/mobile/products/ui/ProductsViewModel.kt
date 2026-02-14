@@ -3,7 +3,12 @@ package com.farmeris.mobile.products.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.farmeris.mobile.core.network.ApiClient
+import com.farmeris.mobile.core.rbac.RbacPolicy
+import com.farmeris.mobile.core.rbac.UserRole
+import com.farmeris.mobile.core.session.SessionStore
 import com.farmeris.mobile.products.data.ProductsRepository
+import com.farmeris.mobile.products.model.CreateProductRequestDto
+import com.farmeris.mobile.products.model.CreateProductTagRequestDto
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,6 +16,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
 
 class ProductsViewModel : ViewModel() {
     private val repository = ProductsRepository(ApiClient.productsApi)
@@ -20,6 +26,132 @@ class ProductsViewModel : ViewModel() {
 
     private val _events = MutableSharedFlow<ProductsUiEvent>()
     val events = _events.asSharedFlow()
+
+    init {
+        viewModelScope.launch {
+            SessionStore.session.collect { session ->
+                val role = UserRole.fromWireValue(session?.role)
+                _uiState.update { current ->
+                    current.copy(
+                        canCreateProduct = RbacPolicy.canCreateProduct(role),
+                    )
+                }
+            }
+        }
+    }
+
+    fun onCreateTitleChanged(value: String) {
+        _uiState.update { it.copy(createTitleInput = value, createErrorMessage = null) }
+    }
+
+    fun onCreateDescriptionChanged(value: String) {
+        _uiState.update { it.copy(createDescriptionInput = value, createErrorMessage = null) }
+    }
+
+    fun onCreateDescriptionShortChanged(value: String) {
+        _uiState.update { it.copy(createDescriptionShortInput = value, createErrorMessage = null) }
+    }
+
+    fun onCreateTagNameChanged(value: String) {
+        _uiState.update { it.copy(createTagNameInput = value, createErrorMessage = null) }
+    }
+
+    fun onCreateTagPriceChanged(value: String) {
+        _uiState.update { it.copy(createTagPriceInput = value, createErrorMessage = null) }
+    }
+
+    fun createProduct() {
+        val current = uiState.value
+        if (!current.canCreateProduct) {
+            _uiState.update { it.copy(createErrorMessage = "Seller role or higher is required") }
+            return
+        }
+
+        val title = current.createTitleInput.trim()
+        if (title.length < 3) {
+            _uiState.update { it.copy(createErrorMessage = "Title must be at least 3 characters") }
+            return
+        }
+
+        val description = current.createDescriptionInput.trim()
+        if (description.length < 10) {
+            _uiState.update { it.copy(createErrorMessage = "Description must be at least 10 characters") }
+            return
+        }
+
+        val descriptionShort = current.createDescriptionShortInput.trim()
+            .ifBlank { null }
+        if (descriptionShort != null && descriptionShort.length < 5) {
+            _uiState.update {
+                it.copy(createErrorMessage = "Short description must be at least 5 characters")
+            }
+            return
+        }
+
+        val tagName = current.createTagNameInput.trim().ifBlank { null }
+        val tagPriceRaw = current.createTagPriceInput.trim()
+        val tagPrice = if (tagPriceRaw.isBlank()) {
+            null
+        } else {
+            runCatching { BigDecimal(tagPriceRaw) }.getOrNull()
+                ?: run {
+                    _uiState.update {
+                        it.copy(createErrorMessage = "Tag price must be a valid decimal number")
+                    }
+                    return
+                }
+        }
+
+        val tags = if (tagName == null && tagPrice == null) {
+            emptyList()
+        } else {
+            listOf(
+                CreateProductTagRequestDto(
+                    name = tagName,
+                    weight = null,
+                    price = tagPrice,
+                ),
+            )
+        }
+
+        val payload = CreateProductRequestDto(
+            title = title,
+            description = description,
+            descriptionShort = descriptionShort,
+            tags = tags,
+        )
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCreateLoading = true, createErrorMessage = null) }
+
+            val result = repository.createProduct(payload)
+            result.fold(
+                onSuccess = { product ->
+                    _uiState.update { state ->
+                        state.copy(
+                            isCreateLoading = false,
+                            createErrorMessage = null,
+                            createTitleInput = "",
+                            createDescriptionInput = "",
+                            createDescriptionShortInput = "",
+                            createTagNameInput = "",
+                            createTagPriceInput = "",
+                            products = listOf(product) + state.products.filter { it.id != product.id },
+                        )
+                    }
+                    _events.emit(ProductsUiEvent.ShowMessage("Product created"))
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isCreateLoading = false,
+                            createErrorMessage = error.message ?: "Failed to create product",
+                        )
+                    }
+                },
+            )
+        }
+    }
 
     fun loadAllProducts() {
         viewModelScope.launch {

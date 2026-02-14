@@ -6,6 +6,12 @@ object RbacPolicy {
         UserRole.ADMIN,
         UserRole.SUPERADMIN,
     )
+    private val productCreateRoles = setOf(
+        UserRole.SELLER,
+        UserRole.MODERATOR,
+        UserRole.ADMIN,
+        UserRole.SUPERADMIN,
+    )
 
     fun canAccessAdmin(role: UserRole): Boolean {
         return role in adminScopeRoles
@@ -17,5 +23,9 @@ object RbacPolicy {
 
     fun canPromoteTargetToSeller(targetRole: UserRole): Boolean {
         return targetRole == UserRole.BUYER
+    }
+
+    fun canCreateProduct(role: UserRole): Boolean {
+        return role in productCreateRoles
     }
 }

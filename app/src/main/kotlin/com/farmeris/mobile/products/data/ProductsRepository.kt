@@ -2,6 +2,7 @@ package com.farmeris.mobile.products.data
 
 import com.farmeris.mobile.BuildConfig
 import com.farmeris.mobile.products.api.ProductsApi
+import com.farmeris.mobile.products.model.CreateProductRequestDto
 import com.farmeris.mobile.products.model.ProductDetail
 import com.farmeris.mobile.products.model.ProductResponseDto
 import com.farmeris.mobile.products.model.ProductListItem
@@ -13,6 +14,10 @@ import retrofit2.HttpException
 class ProductsRepository(
     private val productsApi: ProductsApi,
 ) {
+    suspend fun createProduct(payload: CreateProductRequestDto): Result<ProductListItem> = runCatching {
+        productsApi.createProduct(payload).toListItem()
+    }
+
     suspend fun listAllProducts(): Result<List<ProductListItem>> = runCatching {
         val users = productsApi.listAllUsersPublic()
 

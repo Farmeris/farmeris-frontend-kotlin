@@ -29,7 +29,16 @@
     <string name="oauth_callback_payload_error">OAuth callback did not return auth payload</string>
     <string name="oauth_session_mapping_error">Failed to map OAuth session response</string>
     <string name="products_title">Products</string>
-    <string name="products_subtitle">Browse all products from all sellers.</string>
+    <string name="products_subtitle">Browse all products from all sellers. Sellers can create products below.</string>
+    <string name="products_create_title">Create Product</string>
+    <string name="products_create_name_label">Product title</string>
+    <string name="products_create_description_label">Description</string>
+    <string name="products_create_short_description_label">Short description</string>
+    <string name="products_create_tag_name_label">First tag (optional)</string>
+    <string name="products_create_tag_price_label">Tag price (optional)</string>
+    <string name="open_product_create_button">Create New Product</string>
+    <string name="products_create_back_button">Back To Products</string>
+    <string name="products_create_button">Create Product</string>
     <string name="product_card_seller_format">Seller: %1$s</string>
     <string name="product_card_image_content_description">Product image</string>
     <string name="seller_id_label">Seller ID (UUID)</string>

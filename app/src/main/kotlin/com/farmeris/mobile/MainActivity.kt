@@ -78,9 +78,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var authSessionText: TextView
 
     private lateinit var loadAllProductsButton: Button
+    private lateinit var openProductCreateButton: Button
     private lateinit var productsLoadingBar: ProgressBar
     private lateinit var productsErrorText: TextView
     private lateinit var productsList: RecyclerView
+    private lateinit var productsCreateSection: View
+    private lateinit var productsCreateBackButton: Button
+    private lateinit var productsCreateTitleInput: EditText
+    private lateinit var productsCreateDescriptionInput: EditText
+    private lateinit var productsCreateDescriptionShortInput: EditText
+    private lateinit var productsCreateTagNameInput: EditText
+    private lateinit var productsCreateTagPriceInput: EditText
+    private lateinit var productsCreateButton: Button
+    private lateinit var productsCreateLoadingBar: ProgressBar
+    private lateinit var productsCreateErrorText: TextView
     private lateinit var productDetailBackButton: Button
     private lateinit var productDetailTitle: TextView
     private lateinit var productDetailBody: TextView
@@ -160,7 +171,10 @@ class MainActivity : AppCompatActivity() {
         collectAdminEvents()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (mainMenuViewModel.destination.value == MainDestination.PRODUCT_DETAIL) {
+                if (
+                    mainMenuViewModel.destination.value == MainDestination.PRODUCT_DETAIL ||
+                    mainMenuViewModel.destination.value == MainDestination.PRODUCT_CREATE
+                ) {
                     productsViewModel.clearProductDetail()
                     mainMenuViewModel.openProducts()
                 } else {
@@ -209,9 +223,20 @@ class MainActivity : AppCompatActivity() {
         authSessionText = findViewById(R.id.authSessionText)
 
         loadAllProductsButton = findViewById(R.id.loadAllProductsButton)
+        openProductCreateButton = findViewById(R.id.openProductCreateButton)
         productsLoadingBar = findViewById(R.id.productsLoadingBar)
         productsErrorText = findViewById(R.id.productsErrorText)
         productsList = findViewById(R.id.productsList)
+        productsCreateSection = findViewById(R.id.productsCreateSection)
+        productsCreateBackButton = findViewById(R.id.productsCreateBackButton)
+        productsCreateTitleInput = findViewById(R.id.productsCreateTitleInput)
+        productsCreateDescriptionInput = findViewById(R.id.productsCreateDescriptionInput)
+        productsCreateDescriptionShortInput = findViewById(R.id.productsCreateDescriptionShortInput)
+        productsCreateTagNameInput = findViewById(R.id.productsCreateTagNameInput)
+        productsCreateTagPriceInput = findViewById(R.id.productsCreateTagPriceInput)
+        productsCreateButton = findViewById(R.id.productsCreateButton)
+        productsCreateLoadingBar = findViewById(R.id.productsCreateLoadingBar)
+        productsCreateErrorText = findViewById(R.id.productsCreateErrorText)
         productDetailBackButton = findViewById(R.id.productDetailBackButton)
         productDetailTitle = findViewById(R.id.productDetailTitle)
         productDetailBody = findViewById(R.id.productDetailBody)
@@ -297,6 +322,19 @@ class MainActivity : AppCompatActivity() {
 
         loadAllProductsButton.setOnClickListener {
             productsViewModel.loadAllProducts()
+        }
+
+        openProductCreateButton.setOnClickListener {
+            mainMenuViewModel.openProductCreate()
+        }
+
+        productsCreateButton.setOnClickListener {
+            syncCreateProductInputs()
+            productsViewModel.createProduct()
+        }
+
+        productsCreateBackButton.setOnClickListener {
+            mainMenuViewModel.openProducts()
         }
 
         productDetailBackButton.setOnClickListener {
@@ -418,7 +456,24 @@ class MainActivity : AppCompatActivity() {
                         View.VISIBLE
                     }
 
+                    productsCreateTitleInput.setTextIfChanged(state.createTitleInput)
+                    productsCreateDescriptionInput.setTextIfChanged(state.createDescriptionInput)
+                    productsCreateDescriptionShortInput.setTextIfChanged(state.createDescriptionShortInput)
+                    productsCreateTagNameInput.setTextIfChanged(state.createTagNameInput)
+                    productsCreateTagPriceInput.setTextIfChanged(state.createTagPriceInput)
+
+                    openProductCreateButton.visibility = if (state.canCreateProduct) View.VISIBLE else View.GONE
+                    productsCreateLoadingBar.visibility = if (state.isCreateLoading) View.VISIBLE else View.GONE
+                    productsCreateErrorText.text = state.createErrorMessage.orEmpty()
+                    productsCreateErrorText.visibility = if (state.createErrorMessage.isNullOrBlank()) {
+                        View.GONE
+                    } else {
+                        View.VISIBLE
+                    }
+
                     loadAllProductsButton.isEnabled = !state.isLoading
+                    openProductCreateButton.isEnabled = state.canCreateProduct && !state.isCreateLoading
+                    productsCreateButton.isEnabled = state.canCreateProduct && !state.isCreateLoading
                     productsAdapter.submitList(state.products)
 
                     productDetailLoadingBar.visibility = if (state.isDetailLoading) View.VISIBLE else View.GONE
@@ -561,6 +616,7 @@ class MainActivity : AppCompatActivity() {
             MainDestination.AUTH -> {
                 authSection.visibility = View.VISIBLE
                 productsSection.visibility = View.GONE
+                productsCreateSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -573,6 +629,7 @@ class MainActivity : AppCompatActivity() {
             MainDestination.PRODUCTS -> {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.VISIBLE
+                productsCreateSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -582,9 +639,23 @@ class MainActivity : AppCompatActivity() {
                 menuAdminButton.isEnabled = true
             }
 
+            MainDestination.PRODUCT_CREATE -> {
+                authSection.visibility = View.GONE
+                productsSection.visibility = View.GONE
+                productsCreateSection.visibility = View.VISIBLE
+                productDetailSection.visibility = View.GONE
+                userProfileSection.visibility = View.GONE
+                adminSection.visibility = View.GONE
+                menuAuthButton.isEnabled = true
+                menuProductsButton.isEnabled = true
+                menuUserProfileButton.isEnabled = true
+                menuAdminButton.isEnabled = true
+            }
+
             MainDestination.PRODUCT_DETAIL -> {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
+                productsCreateSection.visibility = View.GONE
                 productDetailSection.visibility = View.VISIBLE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
@@ -597,6 +668,7 @@ class MainActivity : AppCompatActivity() {
             MainDestination.USER_PROFILE -> {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
+                productsCreateSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.VISIBLE
                 adminSection.visibility = View.GONE
@@ -609,6 +681,7 @@ class MainActivity : AppCompatActivity() {
             MainDestination.ADMIN -> {
                 authSection.visibility = View.GONE
                 productsSection.visibility = View.GONE
+                productsCreateSection.visibility = View.GONE
                 productDetailSection.visibility = View.GONE
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.VISIBLE
@@ -638,6 +711,16 @@ class MainActivity : AppCompatActivity() {
             setText(newValue)
             setSelection(newValue.length)
         }
+    }
+
+    private fun syncCreateProductInputs() {
+        productsViewModel.onCreateTitleChanged(productsCreateTitleInput.text.toString())
+        productsViewModel.onCreateDescriptionChanged(productsCreateDescriptionInput.text.toString())
+        productsViewModel.onCreateDescriptionShortChanged(
+            productsCreateDescriptionShortInput.text.toString(),
+        )
+        productsViewModel.onCreateTagNameChanged(productsCreateTagNameInput.text.toString())
+        productsViewModel.onCreateTagPriceChanged(productsCreateTagPriceInput.text.toString())
     }
 
     private fun syncUserProfileFormInputs() {

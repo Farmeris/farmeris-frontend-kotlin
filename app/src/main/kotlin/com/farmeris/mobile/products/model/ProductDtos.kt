@@ -36,6 +36,20 @@ data class TagDto(
     val price: BigDecimal?,
 )
 
+data class CreateProductRequestDto(
+    val title: String,
+    val description: String,
+    @SerializedName("description_short")
+    val descriptionShort: String?,
+    val tags: List<CreateProductTagRequestDto>,
+)
+
+data class CreateProductTagRequestDto(
+    val name: String?,
+    val weight: BigDecimal?,
+    val price: BigDecimal?,
+)
+
 data class PublicUserInfoDto(
     val id: String,
     val username: String,
