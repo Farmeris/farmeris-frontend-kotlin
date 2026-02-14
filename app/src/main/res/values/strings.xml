@@ -50,6 +50,10 @@
     <string name="products_manage_short_description_label">Short description</string>
     <string name="products_manage_save_button">Save Product Changes</string>
     <string name="products_manage_images_title">Product Images</string>
+    <string name="products_manage_gallery_label">Gallery Images</string>
+    <string name="products_manage_card_label">Card Image</string>
+    <string name="products_manage_no_gallery_images">No gallery images yet</string>
+    <string name="products_manage_no_card_images">No card image yet</string>
     <string name="products_created_product_none">Create or load a product first</string>
     <string name="products_created_product_format">Created product ID: %1$s</string>
     <string name="products_upload_gallery_button">Upload Gallery</string>

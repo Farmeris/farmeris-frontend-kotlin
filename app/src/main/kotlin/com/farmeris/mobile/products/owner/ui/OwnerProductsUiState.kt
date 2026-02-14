@@ -1,5 +1,7 @@
 package com.farmeris.mobile.products.owner.ui
 
+import com.farmeris.mobile.products.owner.model.OwnerManagedProductImage
+
 data class OwnerProductsUiState(
     val canCreateProduct: Boolean = false,
     val createTitleInput: String = "",
@@ -16,6 +18,8 @@ data class OwnerProductsUiState(
     val manageTitleInput: String = "",
     val manageDescriptionInput: String = "",
     val manageDescriptionShortInput: String = "",
+    val manageGalleryImages: List<OwnerManagedProductImage> = emptyList(),
+    val manageCardImages: List<OwnerManagedProductImage> = emptyList(),
     val isManageSaveLoading: Boolean = false,
     val manageErrorMessage: String? = null,
 )

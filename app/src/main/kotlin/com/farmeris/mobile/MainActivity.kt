@@ -33,6 +33,7 @@ import com.farmeris.mobile.core.session.SessionStore
 import com.farmeris.mobile.navigation.MainDestination
 import com.farmeris.mobile.navigation.MainMenuViewModel
 import com.farmeris.mobile.products.model.ProductUploadImage
+import com.farmeris.mobile.products.owner.ui.OwnerProductImagesAdapter
 import com.farmeris.mobile.products.owner.ui.OwnerProductsUiEvent
 import com.farmeris.mobile.products.owner.ui.OwnerProductsViewModel
 import com.farmeris.mobile.products.viewer.ui.ViewerProductsAdapter
@@ -113,6 +114,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var productsManageSaveButton: Button
     private lateinit var productsManageSaveLoadingBar: ProgressBar
     private lateinit var productsManageSaveErrorText: TextView
+    private lateinit var productsManageGalleryImagesList: RecyclerView
+    private lateinit var productsManageCardImagesList: RecyclerView
+    private lateinit var productsManageGalleryEmptyText: TextView
+    private lateinit var productsManageCardEmptyText: TextView
     private lateinit var productsCreatedProductIdText: TextView
     private lateinit var productsUploadGalleryButton: Button
     private lateinit var productsUploadCardButton: Button
@@ -150,6 +155,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adminEmptyText: TextView
     private lateinit var adminUsersList: RecyclerView
     private var productListMode: ProductListMode = ProductListMode.BROWSE_ALL
+    private val manageGalleryImagesAdapter = OwnerProductImagesAdapter()
+    private val manageCardImagesAdapter = OwnerProductImagesAdapter()
 
     private val productsAdapter = ViewerProductsAdapter { product ->
         if (productListMode == ProductListMode.MANAGE_OWNED) {
@@ -306,6 +313,10 @@ class MainActivity : AppCompatActivity() {
         productsManageSaveButton = findViewById(R.id.productsManageSaveButton)
         productsManageSaveLoadingBar = findViewById(R.id.productsManageSaveLoadingBar)
         productsManageSaveErrorText = findViewById(R.id.productsManageSaveErrorText)
+        productsManageGalleryImagesList = findViewById(R.id.productsManageGalleryImagesList)
+        productsManageCardImagesList = findViewById(R.id.productsManageCardImagesList)
+        productsManageGalleryEmptyText = findViewById(R.id.productsManageGalleryEmptyText)
+        productsManageCardEmptyText = findViewById(R.id.productsManageCardEmptyText)
         productsCreatedProductIdText = findViewById(R.id.productsCreatedProductIdText)
         productsUploadGalleryButton = findViewById(R.id.productsUploadGalleryButton)
         productsUploadCardButton = findViewById(R.id.productsUploadCardButton)
@@ -347,6 +358,18 @@ class MainActivity : AppCompatActivity() {
     private fun setupLists() {
         productsList.layoutManager = LinearLayoutManager(this)
         productsList.adapter = productsAdapter
+        productsManageGalleryImagesList.layoutManager = LinearLayoutManager(
+            this,
+            LinearLayoutManager.HORIZONTAL,
+            false,
+        )
+        productsManageGalleryImagesList.adapter = manageGalleryImagesAdapter
+        productsManageCardImagesList.layoutManager = LinearLayoutManager(
+            this,
+            LinearLayoutManager.HORIZONTAL,
+            false,
+        )
+        productsManageCardImagesList.adapter = manageCardImagesAdapter
 
         adminUsersList.layoutManager = LinearLayoutManager(this)
         adminUsersList.adapter = adminUsersAdapter
@@ -623,6 +646,18 @@ class MainActivity : AppCompatActivity() {
                     productsManageTitleInput.setTextIfChanged(state.manageTitleInput)
                     productsManageDescriptionInput.setTextIfChanged(state.manageDescriptionInput)
                     productsManageDescriptionShortInput.setTextIfChanged(state.manageDescriptionShortInput)
+                    manageGalleryImagesAdapter.submitList(state.manageGalleryImages)
+                    manageCardImagesAdapter.submitList(state.manageCardImages)
+                    productsManageGalleryEmptyText.visibility = if (state.manageGalleryImages.isEmpty()) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
+                    productsManageCardEmptyText.visibility = if (state.manageCardImages.isEmpty()) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
 
                     openProductCreateButton.visibility = if (state.canCreateProduct) View.VISIBLE else View.GONE
                     openProductCreateButton.isEnabled = state.canCreateProduct && !state.isCreateLoading

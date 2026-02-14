@@ -289,13 +289,14 @@ class OwnerProductsViewModel : ViewModel() {
 
             val result = repository.uploadGalleryImages(productId, images)
             result.fold(
-                onSuccess = {
+                onSuccess = { updatedProduct ->
                     mutableUiState.update {
                         it.copy(
                             isGalleryUploadLoading = false,
                             uploadErrorMessage = null,
                         )
                     }
+                    setManagedProduct(updatedProduct)
                     mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Gallery images uploaded"))
                 },
                 onFailure = { error ->
@@ -322,13 +323,14 @@ class OwnerProductsViewModel : ViewModel() {
 
             val result = repository.uploadCardImage(productId, image)
             result.fold(
-                onSuccess = {
+                onSuccess = { updatedProduct ->
                     mutableUiState.update {
                         it.copy(
                             isCardUploadLoading = false,
                             uploadErrorMessage = null,
                         )
                     }
+                    setManagedProduct(updatedProduct)
                     mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Card image uploaded"))
                 },
                 onFailure = { error ->
@@ -350,6 +352,8 @@ class OwnerProductsViewModel : ViewModel() {
                 manageTitleInput = product.title,
                 manageDescriptionInput = product.description,
                 manageDescriptionShortInput = product.descriptionShort.orEmpty(),
+                manageGalleryImages = product.galleryImages,
+                manageCardImages = product.cardImages,
                 manageErrorMessage = null,
             )
         }

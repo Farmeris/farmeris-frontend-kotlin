@@ -5,4 +5,6 @@ data class OwnerManagedProduct(
     val title: String,
     val description: String,
     val descriptionShort: String?,
+    val galleryImages: List<OwnerManagedProductImage>,
+    val cardImages: List<OwnerManagedProductImage>,
 )

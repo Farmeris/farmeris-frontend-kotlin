@@ -1,11 +1,13 @@
 package com.farmeris.mobile.products.owner.data
 
+import com.farmeris.mobile.BuildConfig
 import com.farmeris.mobile.products.model.CreateProductRequestDto
 import com.farmeris.mobile.products.model.ProductResponseDto
 import com.farmeris.mobile.products.model.ProductUploadImage
 import com.farmeris.mobile.products.model.UpdateProductRequestDto
 import com.farmeris.mobile.products.owner.api.OwnerProductsApi
 import com.farmeris.mobile.products.owner.model.OwnerManagedProduct
+import com.farmeris.mobile.products.owner.model.OwnerManagedProductImage
 import com.google.gson.Gson
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -45,7 +47,7 @@ class OwnerProductsRepository(
     suspend fun uploadGalleryImages(
         productId: String,
         images: List<ProductUploadImage>,
-    ): Result<Unit> {
+    ): Result<OwnerManagedProduct> {
         return runCatching {
             val parts = images.map { image ->
                 MultipartBody.Part.createFormData(
@@ -54,8 +56,7 @@ class OwnerProductsRepository(
                     image.bytes.toRequestBody(image.mimeType.toMediaTypeOrNull()),
                 )
             }
-            api.addGalleryImages(productId, parts)
-            Unit
+            api.addGalleryImages(productId, parts).toOwnerManagedProduct()
         }.recoverCatching { error ->
             throw mapError(error)
         }
@@ -64,15 +65,14 @@ class OwnerProductsRepository(
     suspend fun uploadCardImage(
         productId: String,
         image: ProductUploadImage,
-    ): Result<Unit> {
+    ): Result<OwnerManagedProduct> {
         return runCatching {
             val part = MultipartBody.Part.createFormData(
                 "image",
                 image.fileName,
                 image.bytes.toRequestBody(image.mimeType.toMediaTypeOrNull()),
             )
-            api.addCardImage(productId, part)
-            Unit
+            api.addCardImage(productId, part).toOwnerManagedProduct()
         }.recoverCatching { error ->
             throw mapError(error)
         }
@@ -117,5 +117,29 @@ private fun ProductResponseDto.toOwnerManagedProduct(): OwnerManagedProduct {
         title = product.title,
         description = product.description,
         descriptionShort = product.descriptionShort,
+        galleryImages = galleryImages.map { image ->
+            OwnerManagedProductImage(
+                id = image.imageId,
+                fileName = image.fileName,
+                url = image.url.toAbsoluteApiUrl(),
+            )
+        },
+        cardImages = cardImages.map { image ->
+            OwnerManagedProductImage(
+                id = image.imageId,
+                fileName = image.fileName,
+                url = image.url.toAbsoluteApiUrl(),
+            )
+        },
     )
+}
+
+private fun String.toAbsoluteApiUrl(): String {
+    if (startsWith("http://") || startsWith("https://")) {
+        return this
+    }
+
+    val base = BuildConfig.API_BASE_URL.trimEnd('/')
+    val path = if (startsWith("/")) this else "/$this"
+    return base + path
 }
