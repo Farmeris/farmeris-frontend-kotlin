@@ -78,6 +78,25 @@ class OwnerProductsRepository(
         }
     }
 
+    suspend fun deleteGalleryImage(
+        productId: String,
+        imageId: String,
+    ): Result<OwnerManagedProduct> {
+        return runCatching {
+            api.deleteGalleryImage(productId, imageId).toOwnerManagedProduct()
+        }.recoverCatching { error ->
+            throw mapError(error)
+        }
+    }
+
+    suspend fun deleteCardImage(productId: String): Result<OwnerManagedProduct> {
+        return runCatching {
+            api.deleteCardImage(productId).toOwnerManagedProduct()
+        }.recoverCatching { error ->
+            throw mapError(error)
+        }
+    }
+
     private fun mapError(error: Throwable): Throwable {
         return when (error) {
             is HttpException -> IllegalStateException(extractHttpErrorMessage(error), error)

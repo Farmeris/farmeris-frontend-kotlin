@@ -345,6 +345,74 @@ class OwnerProductsViewModel : ViewModel() {
         }
     }
 
+    fun deleteGalleryImage(imageId: String) {
+        val productId = uiState.value.lastCreatedProductId
+        if (productId.isNullOrBlank()) {
+            mutableUiState.update { it.copy(uploadErrorMessage = "Create or load a product first") }
+            return
+        }
+
+        viewModelScope.launch {
+            mutableUiState.update { it.copy(isGalleryUploadLoading = true, uploadErrorMessage = null) }
+
+            val result = repository.deleteGalleryImage(productId, imageId)
+            result.fold(
+                onSuccess = { updatedProduct ->
+                    mutableUiState.update {
+                        it.copy(
+                            isGalleryUploadLoading = false,
+                            uploadErrorMessage = null,
+                        )
+                    }
+                    setManagedProduct(updatedProduct)
+                    mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Gallery image deleted"))
+                },
+                onFailure = { error ->
+                    mutableUiState.update {
+                        it.copy(
+                            isGalleryUploadLoading = false,
+                            uploadErrorMessage = error.message ?: "Failed to delete gallery image",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun deleteCardImage() {
+        val productId = uiState.value.lastCreatedProductId
+        if (productId.isNullOrBlank()) {
+            mutableUiState.update { it.copy(uploadErrorMessage = "Create or load a product first") }
+            return
+        }
+
+        viewModelScope.launch {
+            mutableUiState.update { it.copy(isCardUploadLoading = true, uploadErrorMessage = null) }
+
+            val result = repository.deleteCardImage(productId)
+            result.fold(
+                onSuccess = { updatedProduct ->
+                    mutableUiState.update {
+                        it.copy(
+                            isCardUploadLoading = false,
+                            uploadErrorMessage = null,
+                        )
+                    }
+                    setManagedProduct(updatedProduct)
+                    mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Card image deleted"))
+                },
+                onFailure = { error ->
+                    mutableUiState.update {
+                        it.copy(
+                            isCardUploadLoading = false,
+                            uploadErrorMessage = error.message ?: "Failed to delete card image",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
     private fun setManagedProduct(product: OwnerManagedProduct) {
         mutableUiState.update {
             it.copy(

@@ -5,6 +5,7 @@ import com.farmeris.mobile.products.model.ProductResponseDto
 import com.farmeris.mobile.products.model.UpdateProductRequestDto
 import okhttp3.MultipartBody
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -37,5 +38,16 @@ interface OwnerProductsApi {
     suspend fun addCardImage(
         @Path("productId") productId: String,
         @Part image: MultipartBody.Part,
+    ): ProductResponseDto
+
+    @DELETE("products/delete/{productId}/image/{imageId}")
+    suspend fun deleteGalleryImage(
+        @Path("productId") productId: String,
+        @Path("imageId") imageId: String,
+    ): ProductResponseDto
+
+    @DELETE("products/delete/{productId}/card-image")
+    suspend fun deleteCardImage(
+        @Path("productId") productId: String,
     ): ProductResponseDto
 }

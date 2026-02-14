@@ -685,7 +685,7 @@
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/productsManageGalleryImagesList"
                             android:layout_width="match_parent"
-                            android:layout_height="120dp"
+                            android:layout_height="176dp"
                             android:layout_marginTop="4dp"
                             android:clipToPadding="false"
                             android:nestedScrollingEnabled="false"
@@ -711,7 +711,7 @@
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/productsManageCardImagesList"
                             android:layout_width="match_parent"
-                            android:layout_height="120dp"
+                            android:layout_height="176dp"
                             android:layout_marginTop="4dp"
                             android:clipToPadding="false"
                             android:nestedScrollingEnabled="false"

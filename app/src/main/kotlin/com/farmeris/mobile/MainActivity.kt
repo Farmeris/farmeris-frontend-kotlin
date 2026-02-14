@@ -155,8 +155,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adminEmptyText: TextView
     private lateinit var adminUsersList: RecyclerView
     private var productListMode: ProductListMode = ProductListMode.BROWSE_ALL
-    private val manageGalleryImagesAdapter = OwnerProductImagesAdapter()
-    private val manageCardImagesAdapter = OwnerProductImagesAdapter()
+    private val manageGalleryImagesAdapter = OwnerProductImagesAdapter { image ->
+        ownerProductsViewModel.deleteGalleryImage(image.id)
+    }
+    private val manageCardImagesAdapter = OwnerProductImagesAdapter {
+        ownerProductsViewModel.deleteCardImage()
+    }
 
     private val productsAdapter = ViewerProductsAdapter { product ->
         if (productListMode == ProductListMode.MANAGE_OWNED) {
