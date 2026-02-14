@@ -67,6 +67,7 @@
     <string name="load_products_button">Load Products</string>
     <string name="load_all_products_button">Load All Products</string>
     <string name="product_detail_back_button">Back To Products</string>
+    <string name="product_detail_back_to_manage_button">Back To Manage Product</string>
     <string name="product_detail_title_placeholder">Product</string>
     <string name="product_detail_body_placeholder">No product detail loaded.</string>
     <string name="notice_title">Notice</string>

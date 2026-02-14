@@ -936,6 +936,11 @@ class MainActivity : AppCompatActivity() {
                 productsCreateSection.visibility = View.GONE
                 productsManageSection.visibility = View.GONE
                 productDetailSection.visibility = View.VISIBLE
+                productDetailBackButton.text = if (productDetailOrigin == ProductDetailOrigin.MANAGE) {
+                    getString(R.string.product_detail_back_to_manage_button)
+                } else {
+                    getString(R.string.product_detail_back_button)
+                }
                 userProfileSection.visibility = View.GONE
                 adminSection.visibility = View.GONE
                 menuAuthButton.isEnabled = true
