@@ -1,6 +1,7 @@
 package com.farmeris.mobile
 
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
@@ -13,23 +14,39 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.farmeris.mobile.auth.ui.AuthUiEvent
+import com.farmeris.mobile.auth.ui.AuthViewModel
 import com.farmeris.mobile.products.ui.ProductsAdapter
 import com.farmeris.mobile.products.ui.ProductsUiEvent
 import com.farmeris.mobile.products.ui.ProductsViewModel
 import kotlinx.coroutines.launch
-import android.view.View
 
 class MainActivity : AppCompatActivity() {
-    private val viewModel: ProductsViewModel by viewModels()
+    private val productsViewModel: ProductsViewModel by viewModels()
+    private val authViewModel: AuthViewModel by viewModels()
+
+    private lateinit var authLoginInput: EditText
+    private lateinit var authLoginPasswordInput: EditText
+    private lateinit var authRegisterUsernameInput: EditText
+    private lateinit var authRegisterEmailInput: EditText
+    private lateinit var authRegisterPasswordInput: EditText
+    private lateinit var authRegisterPasswordConfirmationInput: EditText
+    private lateinit var authLoginButton: Button
+    private lateinit var authLogoutButton: Button
+    private lateinit var authRefreshCsrfButton: Button
+    private lateinit var authRegisterButton: Button
+    private lateinit var authLoadingBar: ProgressBar
+    private lateinit var authErrorText: TextView
+    private lateinit var authSessionText: TextView
 
     private lateinit var sellerIdInput: EditText
     private lateinit var loadProductsButton: Button
-    private lateinit var loadingBar: ProgressBar
-    private lateinit var errorText: TextView
+    private lateinit var productsLoadingBar: ProgressBar
+    private lateinit var productsErrorText: TextView
     private lateinit var productsList: RecyclerView
 
     private val productsAdapter = ProductsAdapter { product ->
-        viewModel.openProductDetail(product.id)
+        productsViewModel.openProductDetail(product.id)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,15 +56,31 @@ class MainActivity : AppCompatActivity() {
         setupViews()
         setupList()
         bindActions()
-        collectUiState()
-        collectEvents()
+        collectAuthUiState()
+        collectAuthEvents()
+        collectProductsUiState()
+        collectProductsEvents()
     }
 
     private fun setupViews() {
+        authLoginInput = findViewById(R.id.authLoginInput)
+        authLoginPasswordInput = findViewById(R.id.authLoginPasswordInput)
+        authRegisterUsernameInput = findViewById(R.id.authRegisterUsernameInput)
+        authRegisterEmailInput = findViewById(R.id.authRegisterEmailInput)
+        authRegisterPasswordInput = findViewById(R.id.authRegisterPasswordInput)
+        authRegisterPasswordConfirmationInput = findViewById(R.id.authRegisterPasswordConfirmationInput)
+        authLoginButton = findViewById(R.id.authLoginButton)
+        authLogoutButton = findViewById(R.id.authLogoutButton)
+        authRefreshCsrfButton = findViewById(R.id.authRefreshCsrfButton)
+        authRegisterButton = findViewById(R.id.authRegisterButton)
+        authLoadingBar = findViewById(R.id.authLoadingBar)
+        authErrorText = findViewById(R.id.authErrorText)
+        authSessionText = findViewById(R.id.authSessionText)
+
         sellerIdInput = findViewById(R.id.sellerIdInput)
         loadProductsButton = findViewById(R.id.loadProductsButton)
-        loadingBar = findViewById(R.id.loadingBar)
-        errorText = findViewById(R.id.errorText)
+        productsLoadingBar = findViewById(R.id.productsLoadingBar)
+        productsErrorText = findViewById(R.id.productsErrorText)
         productsList = findViewById(R.id.productsList)
     }
 
@@ -57,37 +90,105 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindActions() {
+        authLoginButton.setOnClickListener {
+            authViewModel.onLoginInputChanged(authLoginInput.text.toString())
+            authViewModel.onLoginPasswordInputChanged(authLoginPasswordInput.text.toString())
+            authViewModel.login()
+        }
+
+        authRegisterButton.setOnClickListener {
+            authViewModel.onRegisterUsernameChanged(authRegisterUsernameInput.text.toString())
+            authViewModel.onRegisterEmailChanged(authRegisterEmailInput.text.toString())
+            authViewModel.onRegisterPasswordChanged(authRegisterPasswordInput.text.toString())
+            authViewModel.onRegisterPasswordConfirmationChanged(
+                authRegisterPasswordConfirmationInput.text.toString(),
+            )
+            authViewModel.register()
+        }
+
+        authRefreshCsrfButton.setOnClickListener {
+            authViewModel.refreshCsrfToken()
+        }
+
+        authLogoutButton.setOnClickListener {
+            authViewModel.logout()
+        }
+
         loadProductsButton.setOnClickListener {
-            viewModel.onSellerIdChanged(sellerIdInput.text.toString())
-            viewModel.loadProducts()
+            productsViewModel.onSellerIdChanged(sellerIdInput.text.toString())
+            productsViewModel.loadProducts()
         }
     }
 
-    private fun collectUiState() {
+    private fun collectAuthUiState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect { state ->
+                authViewModel.uiState.collect { state ->
+                    authLoginInput.setTextIfChanged(state.loginInput)
+                    authLoginPasswordInput.setTextIfChanged(state.loginPasswordInput)
+                    authRegisterUsernameInput.setTextIfChanged(state.registerUsernameInput)
+                    authRegisterEmailInput.setTextIfChanged(state.registerEmailInput)
+                    authRegisterPasswordInput.setTextIfChanged(state.registerPasswordInput)
+                    authRegisterPasswordConfirmationInput
+                        .setTextIfChanged(state.registerPasswordConfirmationInput)
+
+                    authLoadingBar.visibility = if (state.isLoading) View.VISIBLE else View.GONE
+
+                    authErrorText.text = state.errorMessage.orEmpty()
+                    authErrorText.visibility = if (state.errorMessage.isNullOrBlank()) {
+                        View.GONE
+                    } else {
+                        View.VISIBLE
+                    }
+
+                    authSessionText.text = state.session?.toSummary()
+                        ?: getString(R.string.auth_session_none)
+                }
+            }
+        }
+    }
+
+    private fun collectAuthEvents() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                authViewModel.events.collect { event ->
+                    when (event) {
+                        is AuthUiEvent.ShowMessage -> {
+                            showNotice(event.message)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun collectProductsUiState() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                productsViewModel.uiState.collect { state ->
                     sellerIdInput.setTextIfChanged(state.sellerIdInput)
-                    loadingBar.visibility = if (state.isLoading) View.VISIBLE else View.GONE
-                    errorText.text = state.errorMessage.orEmpty()
-                    errorText.visibility = if (state.errorMessage.isNullOrBlank()) View.GONE else View.VISIBLE
+                    productsLoadingBar.visibility = if (state.isLoading) View.VISIBLE else View.GONE
+
+                    productsErrorText.text = state.errorMessage.orEmpty()
+                    productsErrorText.visibility = if (state.errorMessage.isNullOrBlank()) {
+                        View.GONE
+                    } else {
+                        View.VISIBLE
+                    }
+
                     productsAdapter.submitList(state.products)
                 }
             }
         }
     }
 
-    private fun collectEvents() {
+    private fun collectProductsEvents() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.events.collect { event ->
+                productsViewModel.events.collect { event ->
                     when (event) {
                         is ProductsUiEvent.ShowMessage -> {
-                            AlertDialog.Builder(this@MainActivity)
-                                .setTitle(getString(R.string.notice_title))
-                                .setMessage(event.message)
-                                .setPositiveButton(android.R.string.ok, null)
-                                .show()
+                            showNotice(event.message)
                         }
 
                         is ProductsUiEvent.ShowProductDetail -> {
@@ -101,6 +202,14 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun showNotice(message: String) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.notice_title))
+            .setMessage(message)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun EditText.setTextIfChanged(newValue: String) {

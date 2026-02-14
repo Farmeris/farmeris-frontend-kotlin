@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Farmeris</string>
+    <string name="auth_title">Auth</string>
+    <string name="auth_subtitle">Login/register with backend JSON API and keep an active session.</string>
+    <string name="auth_login_label">Login or email</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_login_button">Login</string>
+    <string name="auth_logout_button">Logout</string>
+    <string name="auth_refresh_csrf_button">Refresh CSRF</string>
+    <string name="auth_register_username_label">Register username</string>
+    <string name="auth_register_email_label">Register email</string>
+    <string name="auth_register_password_label">Register password</string>
+    <string name="auth_register_password_confirmation_label">Confirm password</string>
+    <string name="auth_register_button">Register</string>
+    <string name="auth_session_none">No active session</string>
     <string name="products_title">Products</string>
     <string name="products_subtitle">Enter seller UUID to load products from backend JSON API.</string>
     <string name="seller_id_label">Seller ID (UUID)</string>
