@@ -1,0 +1,95 @@
+package com.farmeris.mobile.products.viewer.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.farmeris.mobile.core.network.ApiClient
+import com.farmeris.mobile.products.viewer.data.ViewerProductsRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class ViewerProductsViewModel : ViewModel() {
+    private val repository = ViewerProductsRepository(ApiClient.viewerProductsApi)
+
+    private val mutableUiState = MutableStateFlow(ViewerProductsUiState())
+    val uiState: StateFlow<ViewerProductsUiState> = mutableUiState.asStateFlow()
+
+    fun loadAllProducts() {
+        viewModelScope.launch {
+            mutableUiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    products = emptyList(),
+                )
+            }
+
+            val result = repository.listAllProducts()
+            result.fold(
+                onSuccess = { products ->
+                    mutableUiState.update {
+                        it.copy(
+                            isLoading = false,
+                            products = products,
+                            errorMessage = if (products.isEmpty()) "No products found" else null,
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    mutableUiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = error.message ?: "Failed to load products",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun openProductDetail(productId: String) {
+        viewModelScope.launch {
+            mutableUiState.update {
+                it.copy(
+                    isDetailLoading = true,
+                    detailErrorMessage = null,
+                    detail = null,
+                )
+            }
+
+            val result = repository.getDetail(productId)
+            result.fold(
+                onSuccess = { detail ->
+                    mutableUiState.update {
+                        it.copy(
+                            isDetailLoading = false,
+                            detailErrorMessage = null,
+                            detail = detail,
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    mutableUiState.update {
+                        it.copy(
+                            isDetailLoading = false,
+                            detailErrorMessage = error.message ?: "Failed to load product detail",
+                            detail = null,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun clearProductDetail() {
+        mutableUiState.update {
+            it.copy(
+                detail = null,
+                detailErrorMessage = null,
+                isDetailLoading = false,
+            )
+        }
+    }
+}

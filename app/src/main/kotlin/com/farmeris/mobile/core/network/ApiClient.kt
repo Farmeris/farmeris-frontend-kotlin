@@ -4,8 +4,9 @@ import android.util.Log
 import com.farmeris.mobile.BuildConfig
 import com.farmeris.mobile.admin.api.AdminApi
 import com.farmeris.mobile.auth.api.AuthApi
-import com.farmeris.mobile.products.api.ProductsApi
+import com.farmeris.mobile.products.owner.api.OwnerProductsApi
 import com.farmeris.mobile.userprofile.api.UserProfileApi
+import com.farmeris.mobile.products.viewer.api.ViewerProductsApi
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -42,8 +43,12 @@ object ApiClient {
             .build()
     }
 
-    val productsApi: ProductsApi by lazy {
-        retrofit.create(ProductsApi::class.java)
+    val viewerProductsApi: ViewerProductsApi by lazy {
+        retrofit.create(ViewerProductsApi::class.java)
+    }
+
+    val ownerProductsApi: OwnerProductsApi by lazy {
+        retrofit.create(OwnerProductsApi::class.java)
     }
 
     val authApi: AuthApi by lazy {

@@ -32,15 +32,17 @@ import com.farmeris.mobile.core.rbac.RbacPolicy
 import com.farmeris.mobile.navigation.MainDestination
 import com.farmeris.mobile.navigation.MainMenuViewModel
 import com.farmeris.mobile.products.model.ProductUploadImage
-import com.farmeris.mobile.products.ui.ProductsAdapter
-import com.farmeris.mobile.products.ui.ProductsUiEvent
-import com.farmeris.mobile.products.ui.ProductsViewModel
+import com.farmeris.mobile.products.owner.ui.OwnerProductsUiEvent
+import com.farmeris.mobile.products.owner.ui.OwnerProductsViewModel
+import com.farmeris.mobile.products.viewer.ui.ViewerProductsAdapter
+import com.farmeris.mobile.products.viewer.ui.ViewerProductsViewModel
 import com.farmeris.mobile.userprofile.ui.UserProfileUiEvent
 import com.farmeris.mobile.userprofile.ui.UserProfileViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
-    private val productsViewModel: ProductsViewModel by viewModels()
+    private val viewerProductsViewModel: ViewerProductsViewModel by viewModels()
+    private val ownerProductsViewModel: OwnerProductsViewModel by viewModels()
     private val authViewModel: AuthViewModel by viewModels()
     private val userProfileViewModel: UserProfileViewModel by viewModels()
     private val adminViewModel: AdminViewModel by viewModels()
@@ -135,8 +137,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adminEmptyText: TextView
     private lateinit var adminUsersList: RecyclerView
 
-    private val productsAdapter = ProductsAdapter { product ->
-        productsViewModel.openProductDetail(product.id)
+    private val productsAdapter = ViewerProductsAdapter { product ->
+        viewerProductsViewModel.openProductDetail(product.id)
         mainMenuViewModel.openProductDetail()
     }
 
@@ -171,7 +173,7 @@ class MainActivity : AppCompatActivity() {
             readImageFromUri(uri)
         }
         if (images.isNotEmpty()) {
-            productsViewModel.uploadGalleryImagesForLastCreated(images)
+            ownerProductsViewModel.uploadGalleryImagesForLastCreated(images)
         }
     }
 
@@ -179,7 +181,7 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.GetContent(),
     ) { uri ->
         val image = uri?.let { readImageFromUri(it) } ?: return@registerForActivityResult
-        productsViewModel.uploadCardImageForLastCreated(image)
+        ownerProductsViewModel.uploadCardImageForLastCreated(image)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -192,8 +194,9 @@ class MainActivity : AppCompatActivity() {
         collectMainMenuState()
         collectAuthUiState()
         collectAuthEvents()
-        collectProductsUiState()
-        collectProductsEvents()
+        collectViewerProductsUiState()
+        collectOwnerProductsUiState()
+        collectOwnerProductsEvents()
         collectUserProfileUiState()
         collectUserProfileEvents()
         collectAdminUiState()
@@ -202,7 +205,7 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() {
                 when (mainMenuViewModel.destination.value) {
                     MainDestination.PRODUCT_DETAIL -> {
-                        productsViewModel.clearProductDetail()
+                        viewerProductsViewModel.clearProductDetail()
                         mainMenuViewModel.openProducts()
                     }
 
@@ -327,7 +330,7 @@ class MainActivity : AppCompatActivity() {
         menuAuthButton.setOnClickListener { mainMenuViewModel.openAuth() }
         menuProductsButton.setOnClickListener {
             mainMenuViewModel.openProducts()
-            productsViewModel.loadAllProducts()
+            viewerProductsViewModel.loadAllProducts()
         }
         menuUserProfileButton.setOnClickListener { mainMenuViewModel.openUserProfile() }
         menuAdminButton.setOnClickListener { mainMenuViewModel.openAdmin() }
@@ -366,7 +369,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         loadAllProductsButton.setOnClickListener {
-            productsViewModel.loadAllProducts()
+            viewerProductsViewModel.loadAllProducts()
         }
 
         openProductCreateButton.setOnClickListener {
@@ -374,7 +377,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         productsCreateButton.setOnClickListener {
-            productsViewModel.createProduct(
+            ownerProductsViewModel.createProduct(
                 titleInput = productsCreateTitleInput.text.toString(),
                 descriptionInput = productsCreateDescriptionInput.text.toString(),
                 descriptionShortInput = productsCreateDescriptionShortInput.text.toString(),
@@ -384,27 +387,29 @@ class MainActivity : AppCompatActivity() {
         }
 
         productsCreateTitleInput.doAfterTextChanged {
-            productsViewModel.onCreateTitleChanged(it?.toString().orEmpty())
+            ownerProductsViewModel.onCreateTitleChanged(it?.toString().orEmpty())
         }
         productsCreateDescriptionInput.doAfterTextChanged {
-            productsViewModel.onCreateDescriptionChanged(it?.toString().orEmpty())
+            ownerProductsViewModel.onCreateDescriptionChanged(it?.toString().orEmpty())
         }
         productsCreateDescriptionShortInput.doAfterTextChanged {
-            productsViewModel.onCreateDescriptionShortChanged(it?.toString().orEmpty())
+            ownerProductsViewModel.onCreateDescriptionShortChanged(it?.toString().orEmpty())
         }
         productsCreateTagNameInput.doAfterTextChanged {
-            productsViewModel.onCreateTagNameChanged(it?.toString().orEmpty())
+            ownerProductsViewModel.onCreateTagNameChanged(it?.toString().orEmpty())
         }
         productsCreateTagPriceInput.doAfterTextChanged {
-            productsViewModel.onCreateTagPriceChanged(it?.toString().orEmpty())
+            ownerProductsViewModel.onCreateTagPriceChanged(it?.toString().orEmpty())
         }
 
         productsCreateBackButton.setOnClickListener {
             mainMenuViewModel.openProducts()
+            viewerProductsViewModel.loadAllProducts()
         }
 
         productsMediaBackButton.setOnClickListener {
             mainMenuViewModel.openProducts()
+            viewerProductsViewModel.loadAllProducts()
         }
 
         productsUploadGalleryButton.setOnClickListener {
@@ -416,7 +421,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         productDetailBackButton.setOnClickListener {
-            productsViewModel.clearProductDetail()
+            viewerProductsViewModel.clearProductDetail()
             mainMenuViewModel.openProducts()
         }
 
@@ -521,10 +526,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun collectProductsUiState() {
+    private fun collectViewerProductsUiState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                productsViewModel.uiState.collect { state ->
+                viewerProductsViewModel.uiState.collect { state ->
                     productsLoadingBar.visibility = if (state.isLoading) View.VISIBLE else View.GONE
 
                     productsErrorText.text = state.errorMessage.orEmpty()
@@ -534,6 +539,29 @@ class MainActivity : AppCompatActivity() {
                         View.VISIBLE
                     }
 
+                    loadAllProductsButton.isEnabled = !state.isLoading
+                    productsAdapter.submitList(state.products)
+
+                    productDetailLoadingBar.visibility = if (state.isDetailLoading) View.VISIBLE else View.GONE
+                    productDetailErrorText.text = state.detailErrorMessage.orEmpty()
+                    productDetailErrorText.visibility = if (state.detailErrorMessage.isNullOrBlank()) {
+                        View.GONE
+                    } else {
+                        View.VISIBLE
+                    }
+                    productDetailTitle.text = state.detail?.title
+                        ?: getString(R.string.product_detail_title_placeholder)
+                    productDetailBody.text = state.detail?.body
+                        ?: getString(R.string.product_detail_body_placeholder)
+                }
+            }
+        }
+    }
+
+    private fun collectOwnerProductsUiState() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                ownerProductsViewModel.uiState.collect { state ->
                     productsCreateTitleInput.setTextIfChanged(state.createTitleInput)
                     productsCreateDescriptionInput.setTextIfChanged(state.createDescriptionInput)
                     productsCreateDescriptionShortInput.setTextIfChanged(state.createDescriptionShortInput)
@@ -541,6 +569,8 @@ class MainActivity : AppCompatActivity() {
                     productsCreateTagPriceInput.setTextIfChanged(state.createTagPriceInput)
 
                     openProductCreateButton.visibility = if (state.canCreateProduct) View.VISIBLE else View.GONE
+                    openProductCreateButton.isEnabled = state.canCreateProduct && !state.isCreateLoading
+
                     productsCreateLoadingBar.visibility = if (state.isCreateLoading) View.VISIBLE else View.GONE
                     productsCreateErrorText.text = state.createErrorMessage.orEmpty()
                     productsCreateErrorText.visibility = if (state.createErrorMessage.isNullOrBlank()) {
@@ -548,9 +578,6 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         View.VISIBLE
                     }
-
-                    loadAllProductsButton.isEnabled = !state.isLoading
-                    openProductCreateButton.isEnabled = state.canCreateProduct && !state.isCreateLoading
                     productsCreateButton.isEnabled = state.canCreateProduct && !state.isCreateLoading
 
                     val createdProductId = state.lastCreatedProductId
@@ -570,34 +597,21 @@ class MainActivity : AppCompatActivity() {
                     val canUpload = state.canCreateProduct && !createdProductId.isNullOrBlank() && !isUploadLoading
                     productsUploadGalleryButton.isEnabled = canUpload
                     productsUploadCardButton.isEnabled = canUpload
-                    productsAdapter.submitList(state.products)
-
-                    productDetailLoadingBar.visibility = if (state.isDetailLoading) View.VISIBLE else View.GONE
-                    productDetailErrorText.text = state.detailErrorMessage.orEmpty()
-                    productDetailErrorText.visibility = if (state.detailErrorMessage.isNullOrBlank()) {
-                        View.GONE
-                    } else {
-                        View.VISIBLE
-                    }
-                    productDetailTitle.text = state.detail?.title
-                        ?: getString(R.string.product_detail_title_placeholder)
-                    productDetailBody.text = state.detail?.body
-                        ?: getString(R.string.product_detail_body_placeholder)
                 }
             }
         }
     }
 
-    private fun collectProductsEvents() {
+    private fun collectOwnerProductsEvents() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                productsViewModel.events.collect { event ->
+                ownerProductsViewModel.events.collect { event ->
                     when (event) {
-                        is ProductsUiEvent.OpenProductMedia -> {
+                        is OwnerProductsUiEvent.OpenProductMedia -> {
                             mainMenuViewModel.openProductMedia()
                         }
 
-                        is ProductsUiEvent.ShowMessage -> {
+                        is OwnerProductsUiEvent.ShowMessage -> {
                             showNotice(event.message)
                         }
                     }

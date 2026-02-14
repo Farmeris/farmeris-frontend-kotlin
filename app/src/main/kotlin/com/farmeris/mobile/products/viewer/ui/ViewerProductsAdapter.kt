@@ -1,4 +1,4 @@
-package com.farmeris.mobile.products.ui
+package com.farmeris.mobile.products.viewer.ui
 
 import android.view.LayoutInflater
 import android.view.View
@@ -12,9 +12,9 @@ import coil.load
 import com.farmeris.mobile.R
 import com.farmeris.mobile.products.model.ProductListItem
 
-class ProductsAdapter(
+class ViewerProductsAdapter(
     private val onProductClicked: (ProductListItem) -> Unit,
-) : ListAdapter<ProductListItem, ProductsAdapter.ProductViewHolder>(Diff) {
+) : ListAdapter<ProductListItem, ViewerProductsAdapter.ProductViewHolder>(Diff) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ProductViewHolder {
         val view = LayoutInflater.from(parent.context)
