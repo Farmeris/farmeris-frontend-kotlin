@@ -48,11 +48,12 @@
             echo ""
             echo "2. Run emulator:"
             echo "   emulator -avd phone"
+            echo "   emulator -avd phone -no-audio -no-snapshot -gpu host &"
             echo ""
             echo "3. Build & install:"
             echo "   ./gradlew installDebug"
+	    echo "   ./gradlew assembleDebug"
             echo "-------------------------------------------"
-	    echo "./gradlew assembleDebug"
           '';
         };
       }
