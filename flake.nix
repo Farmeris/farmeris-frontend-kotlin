@@ -27,6 +27,7 @@
 
           buildInputs = with pkgs; [
             androidSdk
+	    pkgs.androidenv.androidPkgs.platform-tools
             gradle
             jdk17
             kotlin

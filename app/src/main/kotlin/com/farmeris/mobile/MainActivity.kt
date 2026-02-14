@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -365,8 +366,29 @@ class MainActivity : AppCompatActivity() {
         }
 
         productsCreateButton.setOnClickListener {
-            syncCreateProductInputs()
-            productsViewModel.createProduct()
+            productsViewModel.createProduct(
+                titleInput = productsCreateTitleInput.text.toString(),
+                descriptionInput = productsCreateDescriptionInput.text.toString(),
+                descriptionShortInput = productsCreateDescriptionShortInput.text.toString(),
+                tagNameInput = productsCreateTagNameInput.text.toString(),
+                tagPriceInput = productsCreateTagPriceInput.text.toString(),
+            )
+        }
+
+        productsCreateTitleInput.doAfterTextChanged {
+            productsViewModel.onCreateTitleChanged(it?.toString().orEmpty())
+        }
+        productsCreateDescriptionInput.doAfterTextChanged {
+            productsViewModel.onCreateDescriptionChanged(it?.toString().orEmpty())
+        }
+        productsCreateDescriptionShortInput.doAfterTextChanged {
+            productsViewModel.onCreateDescriptionShortChanged(it?.toString().orEmpty())
+        }
+        productsCreateTagNameInput.doAfterTextChanged {
+            productsViewModel.onCreateTagNameChanged(it?.toString().orEmpty())
+        }
+        productsCreateTagPriceInput.doAfterTextChanged {
+            productsViewModel.onCreateTagPriceChanged(it?.toString().orEmpty())
         }
 
         productsCreateBackButton.setOnClickListener {
@@ -804,16 +826,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }.orEmpty()
         }.getOrDefault("")
-    }
-
-    private fun syncCreateProductInputs() {
-        productsViewModel.onCreateTitleChanged(productsCreateTitleInput.text.toString())
-        productsViewModel.onCreateDescriptionChanged(productsCreateDescriptionInput.text.toString())
-        productsViewModel.onCreateDescriptionShortChanged(
-            productsCreateDescriptionShortInput.text.toString(),
-        )
-        productsViewModel.onCreateTagNameChanged(productsCreateTagNameInput.text.toString())
-        productsViewModel.onCreateTagPriceChanged(productsCreateTagPriceInput.text.toString())
     }
 
     private fun syncUserProfileFormInputs() {

@@ -12,7 +12,7 @@ import retrofit2.http.Part
 import retrofit2.http.Path
 
 interface ProductsApi {
-    @POST("products/")
+    @POST("products")
     suspend fun createProduct(@Body payload: CreateProductRequestDto): ProductResponseDto
 
     @Multipart

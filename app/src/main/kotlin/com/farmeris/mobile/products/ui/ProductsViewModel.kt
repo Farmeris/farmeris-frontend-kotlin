@@ -62,26 +62,32 @@ class ProductsViewModel : ViewModel() {
         _uiState.update { it.copy(createTagPriceInput = value, createErrorMessage = null) }
     }
 
-    fun createProduct() {
+    fun createProduct(
+        titleInput: String,
+        descriptionInput: String,
+        descriptionShortInput: String,
+        tagNameInput: String,
+        tagPriceInput: String,
+    ) {
         val current = uiState.value
         if (!current.canCreateProduct) {
             _uiState.update { it.copy(createErrorMessage = "Seller role or higher is required") }
             return
         }
 
-        val title = current.createTitleInput.trim()
+        val title = titleInput.trim()
         if (title.length < 3) {
             _uiState.update { it.copy(createErrorMessage = "Title must be at least 3 characters") }
             return
         }
 
-        val description = current.createDescriptionInput.trim()
+        val description = descriptionInput.trim()
         if (description.length < 10) {
             _uiState.update { it.copy(createErrorMessage = "Description must be at least 10 characters") }
             return
         }
 
-        val descriptionShort = current.createDescriptionShortInput.trim()
+        val descriptionShort = descriptionShortInput.trim()
             .ifBlank { null }
         if (descriptionShort != null && descriptionShort.length < 5) {
             _uiState.update {
@@ -90,8 +96,8 @@ class ProductsViewModel : ViewModel() {
             return
         }
 
-        val tagName = current.createTagNameInput.trim().ifBlank { null }
-        val tagPriceRaw = current.createTagPriceInput.trim()
+        val tagName = tagNameInput.trim().ifBlank { null }
+        val tagPriceRaw = tagPriceInput.trim()
         val tagPrice = if (tagPriceRaw.isBlank()) {
             null
         } else {
@@ -124,7 +130,17 @@ class ProductsViewModel : ViewModel() {
         )
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isCreateLoading = true, createErrorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isCreateLoading = true,
+                    createErrorMessage = null,
+                    createTitleInput = titleInput,
+                    createDescriptionInput = descriptionInput,
+                    createDescriptionShortInput = descriptionShortInput,
+                    createTagNameInput = tagNameInput,
+                    createTagPriceInput = tagPriceInput,
+                )
+            }
 
             val result = repository.createProduct(payload)
             result.fold(
