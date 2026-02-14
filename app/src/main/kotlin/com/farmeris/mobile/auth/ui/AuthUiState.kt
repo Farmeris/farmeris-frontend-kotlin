@@ -2,7 +2,13 @@ package com.farmeris.mobile.auth.ui
 
 import com.farmeris.mobile.auth.model.AuthSession
 
+enum class AuthMode {
+    LOGIN,
+    REGISTER,
+}
+
 data class AuthUiState(
+    val mode: AuthMode = AuthMode.LOGIN,
     val loginInput: String = "",
     val loginPasswordInput: String = "",
     val registerUsernameInput: String = "",
@@ -16,4 +22,5 @@ data class AuthUiState(
 
 sealed interface AuthUiEvent {
     data class ShowMessage(val message: String) : AuthUiEvent
+    data object OpenGoogleOAuth : AuthUiEvent
 }

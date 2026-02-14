@@ -59,6 +59,20 @@ class AuthViewModel : ViewModel() {
         }
     }
 
+    fun switchToLoginMode() {
+        mutableUiState.update { it.copy(mode = AuthMode.LOGIN, errorMessage = null) }
+    }
+
+    fun switchToRegisterMode() {
+        mutableUiState.update { it.copy(mode = AuthMode.REGISTER, errorMessage = null) }
+    }
+
+    fun startGoogleOAuth() {
+        viewModelScope.launch {
+            mutableEvents.emit(AuthUiEvent.OpenGoogleOAuth)
+        }
+    }
+
     fun login() {
         val current = uiState.value
         if (current.loginInput.isBlank()) {

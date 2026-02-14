@@ -6,6 +6,7 @@ import com.farmeris.mobile.auth.model.AuthSession
 import com.farmeris.mobile.auth.model.ErrorResponseDto
 import com.farmeris.mobile.auth.model.LoginRequestDto
 import com.farmeris.mobile.auth.model.RegisterRequestDto
+import com.farmeris.mobile.auth.model.toSession
 import com.farmeris.mobile.core.session.SessionStore
 import com.google.gson.Gson
 import retrofit2.HttpException
@@ -79,27 +80,14 @@ class AuthRepository(
     }
 
     suspend fun logout(): Result<Unit> {
-        runCatching {
+        return runCatching {
             authApi.logout()
+            Unit
+        }.recoverCatching { error ->
+            throw mapError(error)
+        }.onSuccess {
+            SessionStore.clear()
         }
-
-        SessionStore.clear()
-        return Result.success(Unit)
-    }
-
-    private fun AuthResponseDto.toSession(): AuthSession {
-        val jwt = jwtToken
-            ?: throw IllegalStateException("Backend did not return JWT token")
-
-        return AuthSession(
-            userId = user.id,
-            username = user.username,
-            email = user.email,
-            role = user.role,
-            verified = user.verified,
-            jwtToken = jwt,
-            csrfToken = csrfToken,
-        )
     }
 
     private fun mapError(error: Throwable): Throwable {

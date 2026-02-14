@@ -1,11 +1,13 @@
 package com.farmeris.mobile
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -14,8 +16,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.farmeris.mobile.auth.oauth.GoogleOAuthActivity
+import com.farmeris.mobile.auth.ui.AuthMode
 import com.farmeris.mobile.auth.ui.AuthUiEvent
 import com.farmeris.mobile.auth.ui.AuthViewModel
+import com.farmeris.mobile.navigation.MainDestination
+import com.farmeris.mobile.navigation.MainMenuViewModel
 import com.farmeris.mobile.products.ui.ProductsAdapter
 import com.farmeris.mobile.products.ui.ProductsUiEvent
 import com.farmeris.mobile.products.ui.ProductsViewModel
@@ -24,6 +30,20 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private val productsViewModel: ProductsViewModel by viewModels()
     private val authViewModel: AuthViewModel by viewModels()
+    private val mainMenuViewModel: MainMenuViewModel by viewModels()
+
+    private lateinit var menuAuthButton: Button
+    private lateinit var menuProductsButton: Button
+    private lateinit var authSection: View
+    private lateinit var productsSection: View
+
+    private lateinit var authModeContainer: View
+    private lateinit var authModeLoginButton: Button
+    private lateinit var authModeRegisterButton: Button
+    private lateinit var authGuestContainer: View
+    private lateinit var authAuthenticatedContainer: View
+    private lateinit var authLoginFieldsContainer: View
+    private lateinit var authRegisterFieldsContainer: View
 
     private lateinit var authLoginInput: EditText
     private lateinit var authLoginPasswordInput: EditText
@@ -31,10 +51,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var authRegisterEmailInput: EditText
     private lateinit var authRegisterPasswordInput: EditText
     private lateinit var authRegisterPasswordConfirmationInput: EditText
+
     private lateinit var authLoginButton: Button
+    private lateinit var authRegisterButton: Button
+    private lateinit var authGoogleOauthButton: Button
     private lateinit var authLogoutButton: Button
     private lateinit var authRefreshCsrfButton: Button
-    private lateinit var authRegisterButton: Button
+
     private lateinit var authLoadingBar: ProgressBar
     private lateinit var authErrorText: TextView
     private lateinit var authSessionText: TextView
@@ -49,6 +72,24 @@ class MainActivity : AppCompatActivity() {
         productsViewModel.openProductDetail(product.id)
     }
 
+    private val googleOauthLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val errorMessage = result.data?.getStringExtra(GoogleOAuthActivity.EXTRA_ERROR_MESSAGE)
+
+        when {
+            result.resultCode == RESULT_OK -> {
+                showNotice(getString(R.string.auth_oauth_success))
+            }
+            !errorMessage.isNullOrBlank() -> {
+                showNotice(errorMessage)
+            }
+            result.resultCode == RESULT_CANCELED -> {
+                showNotice(getString(R.string.auth_oauth_cancelled))
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -56,6 +97,7 @@ class MainActivity : AppCompatActivity() {
         setupViews()
         setupList()
         bindActions()
+        collectMainMenuState()
         collectAuthUiState()
         collectAuthEvents()
         collectProductsUiState()
@@ -63,16 +105,32 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupViews() {
+        menuAuthButton = findViewById(R.id.menuAuthButton)
+        menuProductsButton = findViewById(R.id.menuProductsButton)
+        authSection = findViewById(R.id.authSection)
+        productsSection = findViewById(R.id.productsSection)
+
+        authModeContainer = findViewById(R.id.authModeContainer)
+        authModeLoginButton = findViewById(R.id.authModeLoginButton)
+        authModeRegisterButton = findViewById(R.id.authModeRegisterButton)
+        authGuestContainer = findViewById(R.id.authGuestContainer)
+        authAuthenticatedContainer = findViewById(R.id.authAuthenticatedContainer)
+        authLoginFieldsContainer = findViewById(R.id.authLoginFieldsContainer)
+        authRegisterFieldsContainer = findViewById(R.id.authRegisterFieldsContainer)
+
         authLoginInput = findViewById(R.id.authLoginInput)
         authLoginPasswordInput = findViewById(R.id.authLoginPasswordInput)
         authRegisterUsernameInput = findViewById(R.id.authRegisterUsernameInput)
         authRegisterEmailInput = findViewById(R.id.authRegisterEmailInput)
         authRegisterPasswordInput = findViewById(R.id.authRegisterPasswordInput)
         authRegisterPasswordConfirmationInput = findViewById(R.id.authRegisterPasswordConfirmationInput)
+
         authLoginButton = findViewById(R.id.authLoginButton)
+        authRegisterButton = findViewById(R.id.authRegisterButton)
+        authGoogleOauthButton = findViewById(R.id.authGoogleOauthButton)
         authLogoutButton = findViewById(R.id.authLogoutButton)
         authRefreshCsrfButton = findViewById(R.id.authRefreshCsrfButton)
-        authRegisterButton = findViewById(R.id.authRegisterButton)
+
         authLoadingBar = findViewById(R.id.authLoadingBar)
         authErrorText = findViewById(R.id.authErrorText)
         authSessionText = findViewById(R.id.authSessionText)
@@ -90,6 +148,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindActions() {
+        menuAuthButton.setOnClickListener { mainMenuViewModel.openAuth() }
+        menuProductsButton.setOnClickListener { mainMenuViewModel.openProducts() }
+
+        authModeLoginButton.setOnClickListener { authViewModel.switchToLoginMode() }
+        authModeRegisterButton.setOnClickListener { authViewModel.switchToRegisterMode() }
+        authGoogleOauthButton.setOnClickListener { authViewModel.startGoogleOAuth() }
+
         authLoginButton.setOnClickListener {
             authViewModel.onLoginInputChanged(authLoginInput.text.toString())
             authViewModel.onLoginPasswordInputChanged(authLoginPasswordInput.text.toString())
@@ -120,6 +185,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun collectMainMenuState() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                mainMenuViewModel.destination.collect { destination ->
+                    renderDestination(destination)
+                }
+            }
+        }
+    }
+
     private fun collectAuthUiState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -141,8 +216,21 @@ class MainActivity : AppCompatActivity() {
                         View.VISIBLE
                     }
 
+                    val isAuthenticated = state.session != null
+                    authGuestContainer.visibility = if (isAuthenticated) View.GONE else View.VISIBLE
+                    authAuthenticatedContainer.visibility = if (isAuthenticated) View.VISIBLE else View.GONE
+                    authModeContainer.visibility = if (isAuthenticated) View.GONE else View.VISIBLE
+
                     authSessionText.text = state.session?.toSummary()
                         ?: getString(R.string.auth_session_none)
+
+                    val isLoginMode = state.mode == AuthMode.LOGIN
+                    authLoginFieldsContainer.visibility = if (isLoginMode) View.VISIBLE else View.GONE
+                    authRegisterFieldsContainer.visibility = if (isLoginMode) View.GONE else View.VISIBLE
+                    authLoginButton.visibility = if (isLoginMode) View.VISIBLE else View.GONE
+                    authRegisterButton.visibility = if (isLoginMode) View.GONE else View.VISIBLE
+                    authModeLoginButton.isEnabled = !isLoginMode
+                    authModeRegisterButton.isEnabled = isLoginMode
                 }
             }
         }
@@ -153,6 +241,10 @@ class MainActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 authViewModel.events.collect { event ->
                     when (event) {
+                        AuthUiEvent.OpenGoogleOAuth -> {
+                            openGoogleOAuthScreen()
+                        }
+
                         is AuthUiEvent.ShowMessage -> {
                             showNotice(event.message)
                         }
@@ -202,6 +294,29 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun renderDestination(destination: MainDestination) {
+        when (destination) {
+            MainDestination.AUTH -> {
+                authSection.visibility = View.VISIBLE
+                productsSection.visibility = View.GONE
+                menuAuthButton.isEnabled = false
+                menuProductsButton.isEnabled = true
+            }
+
+            MainDestination.PRODUCTS -> {
+                authSection.visibility = View.GONE
+                productsSection.visibility = View.VISIBLE
+                menuAuthButton.isEnabled = true
+                menuProductsButton.isEnabled = false
+            }
+        }
+    }
+
+    private fun openGoogleOAuthScreen() {
+        val intent = Intent(this, GoogleOAuthActivity::class.java)
+        googleOauthLauncher.launch(intent)
     }
 
     private fun showNotice(message: String) {
