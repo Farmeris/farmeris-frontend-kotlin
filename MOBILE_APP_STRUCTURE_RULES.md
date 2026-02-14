@@ -141,3 +141,9 @@ Wiring files must not become implementation containers.
 - Every new backend domain should map to a dedicated mobile domain module.
 - Preserve the same structure template for all domains.
 - Refactor early when a module starts becoming a dumping ground.
+
+## 14. Library Standards Rule
+- Use well-established, actively maintained libraries by default; avoid niche or abandoned dependencies.
+- Prefer official AndroidX/Jetpack solutions first when they cover the use case.
+- Do not build custom infrastructure when a standard library already solves it reliably.
+- Every dependency must have a clear ownership reason and ongoing maintenance signal (recent releases, active issue triage, broad adoption).
