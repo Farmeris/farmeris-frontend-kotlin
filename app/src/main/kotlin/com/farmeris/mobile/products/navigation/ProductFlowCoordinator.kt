@@ -18,6 +18,7 @@ interface ProductFlowMenuPort {
     fun openProducts()
     fun openProductManage()
     fun openProductDetail()
+    fun openUserProfileDetail()
 }
 
 class ProductFlowCoordinator(
@@ -38,9 +39,15 @@ class ProductFlowCoordinator(
         MANAGE,
     }
 
+    private enum class ProductManageOrigin {
+        PRODUCTS,
+        PROFILE,
+    }
+
     private var productListMode: ProductListMode = ProductListMode.BROWSE_ALL
     private var selectedSellerId: String? = null
     private var productDetailOrigin: ProductDetailOrigin = ProductDetailOrigin.PRODUCTS
+    private var productManageOrigin: ProductManageOrigin = ProductManageOrigin.PRODUCTS
 
     fun onProductsMenuOpened() {
         menuPort.openProducts()
@@ -81,6 +88,7 @@ class ProductFlowCoordinator(
 
     fun onProductSelected(productId: String) {
         if (productListMode == ProductListMode.MANAGE_OWNED) {
+            productManageOrigin = ProductManageOrigin.PRODUCTS
             ownerPort.loadManagedProduct(productId)
             menuPort.openProductManage()
             return
@@ -109,8 +117,12 @@ class ProductFlowCoordinator(
     }
 
     fun onManageBack() {
-        menuPort.openProducts()
-        reloadProductListForCurrentMode()
+        if (productManageOrigin == ProductManageOrigin.PROFILE) {
+            menuPort.openUserProfileDetail()
+        } else {
+            menuPort.openProducts()
+            reloadProductListForCurrentMode()
+        }
     }
 
     fun onDetailBack() {
@@ -118,7 +130,11 @@ class ProductFlowCoordinator(
         if (productDetailOrigin == ProductDetailOrigin.MANAGE) {
             menuPort.openProductManage()
         } else {
-            menuPort.openProducts()
+            if (productListMode == ProductListMode.VIEW_SELLER) {
+                menuPort.openUserProfileDetail()
+            } else {
+                menuPort.openProducts()
+            }
         }
     }
 
@@ -128,6 +144,18 @@ class ProductFlowCoordinator(
             return
         }
 
+        productManageOrigin = ProductManageOrigin.PRODUCTS
+        ownerPort.loadManagedProduct(normalizedProductId)
+        menuPort.openProductManage()
+    }
+
+    fun onOwnerOpenProductManageFromProfile(productId: String) {
+        val normalizedProductId = productId.trim()
+        if (normalizedProductId.isBlank()) {
+            return
+        }
+
+        productManageOrigin = ProductManageOrigin.PROFILE
         ownerPort.loadManagedProduct(normalizedProductId)
         menuPort.openProductManage()
     }
@@ -143,6 +171,17 @@ class ProductFlowCoordinator(
         }
     }
 
+    fun resolveProductManageBackLabel(
+        backToProfileText: String,
+        backToProductsText: String,
+    ): String {
+        return if (productManageOrigin == ProductManageOrigin.PROFILE) {
+            backToProfileText
+        } else {
+            backToProductsText
+        }
+    }
+
     fun handleBackPressed(destination: MainDestination): Boolean {
         return when (destination) {
             MainDestination.PRODUCT_DETAIL -> {
@@ -150,10 +189,13 @@ class ProductFlowCoordinator(
                 true
             }
 
-            MainDestination.PRODUCT_CREATE,
-            MainDestination.PRODUCT_MANAGE,
-            -> {
+            MainDestination.PRODUCT_CREATE -> {
                 menuPort.openProducts()
+                true
+            }
+
+            MainDestination.PRODUCT_MANAGE -> {
+                onManageBack()
                 true
             }
 

@@ -63,6 +63,7 @@ fun MainScreen(
     userProfileState: UserProfileUiState,
     adminState: AdminUiState,
     productDetailBackLabel: String,
+    productManageBackLabel: String,
     onOpenAuth: () -> Unit,
     onOpenProducts: () -> Unit,
     onOpenUserProfile: () -> Unit,
@@ -158,6 +159,7 @@ fun MainScreen(
 
             MainDestination.PRODUCT_MANAGE -> ProductManageScreen(
                 state = ownerState,
+                backLabel = productManageBackLabel,
                 onBack = onManageBack,
                 onPreview = onManagePreview,
                 onUploadGallery = onUploadGallery,
@@ -467,6 +469,7 @@ private fun ProductCreateScreen(
 @Composable
 private fun ProductManageScreen(
     state: OwnerProductsUiState,
+    backLabel: String,
     onBack: () -> Unit,
     onPreview: () -> Unit,
     onUploadGallery: () -> Unit,
@@ -528,7 +531,7 @@ private fun ProductManageScreen(
             onClick = onBack,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(R.string.products_manage_back_button))
+            Text(backLabel)
         }
 
         Text(stringResource(R.string.products_manage_gallery_label), style = MaterialTheme.typography.titleMedium)

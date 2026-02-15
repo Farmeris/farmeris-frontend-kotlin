@@ -210,6 +210,60 @@ class ProductFlowCoordinatorTest {
         assertEquals(listOf("openProductManage"), menu.calls)
     }
 
+    @Test
+    fun ownerOpenProductManageFromProfile_setsProfileBackLabelAndBackTarget() {
+        val viewer = FakeViewerPort()
+        val owner = FakeOwnerPort()
+        val menu = FakeMenuPort()
+        val coordinator = ProductFlowCoordinator(
+            viewerPort = viewer,
+            ownerPort = owner,
+            menuPort = menu,
+            currentUserIdProvider = { "seller-1" },
+            showNotice = {},
+        )
+
+        coordinator.onOwnerOpenProductManageFromProfile("product-11")
+
+        assertEquals(listOf("loadManagedProduct:product-11"), owner.calls)
+        assertEquals(listOf("openProductManage"), menu.calls)
+        assertEquals(
+            "Back To Profile",
+            coordinator.resolveProductManageBackLabel(
+                backToProfileText = "Back To Profile",
+                backToProductsText = "Back To Products",
+            ),
+        )
+
+        coordinator.onManageBack()
+        assertTrue(viewer.calls.isEmpty())
+        assertEquals(listOf("openProductManage", "openUserProfileDetail"), menu.calls)
+    }
+
+    @Test
+    fun detailBack_afterProfileSellerDetail_returnsToProfileDetail() {
+        val viewer = FakeViewerPort()
+        val owner = FakeOwnerPort()
+        val menu = FakeMenuPort()
+        val coordinator = ProductFlowCoordinator(
+            viewerPort = viewer,
+            ownerPort = owner,
+            menuPort = menu,
+            currentUserIdProvider = { null },
+            showNotice = {},
+        )
+
+        coordinator.onOpenSellerProducts("seller-2")
+        coordinator.onProductSelected("product-7")
+        coordinator.onDetailBack()
+
+        assertEquals(
+            listOf("loadProductsBySeller:seller-2", "openProductDetail:product-7", "clearProductDetail"),
+            viewer.calls,
+        )
+        assertEquals(listOf("openProducts", "openProductDetail", "openUserProfileDetail"), menu.calls)
+    }
+
     private class FakeViewerPort : ProductFlowViewerPort {
         val calls = mutableListOf<String>()
 
@@ -254,6 +308,10 @@ class ProductFlowCoordinatorTest {
 
         override fun openProductDetail() {
             calls += "openProductDetail"
+        }
+
+        override fun openUserProfileDetail() {
+            calls += "openUserProfileDetail"
         }
     }
 }

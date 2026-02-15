@@ -47,6 +47,7 @@
     <string name="products_manage_title">Manage Product</string>
     <string name="products_manage_subtitle">Update product details and manage gallery/card images.</string>
     <string name="products_manage_back_button">Back To Products</string>
+    <string name="products_manage_back_to_profile_button">Back To Profile</string>
     <string name="products_manage_details_title">Product Details</string>
     <string name="products_manage_name_label">Product title</string>
     <string name="products_manage_description_label">Description</string>

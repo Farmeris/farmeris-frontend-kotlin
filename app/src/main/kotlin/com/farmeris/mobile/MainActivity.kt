@@ -90,6 +90,10 @@ class MainActivity : AppCompatActivity() {
         override fun openProductDetail() {
             mainMenuViewModel.openProductDetail()
         }
+
+        override fun openUserProfileDetail() {
+            mainMenuViewModel.openUserProfileDetail()
+        }
     }
     private val productImageUriReader: ProductImageUriReader by lazy {
         ProductImageUriReader(contentResolver)
@@ -196,6 +200,10 @@ class MainActivity : AppCompatActivity() {
                     backToManageText = stringResource(R.string.product_detail_back_to_manage_button),
                     backToProductsText = stringResource(R.string.product_detail_back_button),
                 ),
+                productManageBackLabel = productFlowCoordinator.resolveProductManageBackLabel(
+                    backToProfileText = stringResource(R.string.products_manage_back_to_profile_button),
+                    backToProductsText = stringResource(R.string.products_manage_back_button),
+                ),
                 onOpenAuth = { mainMenuViewModel.openAuth() },
                 onOpenProducts = { productFlowCoordinator.onProductsMenuOpened() },
                 onOpenUserProfile = { mainMenuViewModel.openUserProfile() },
@@ -225,7 +233,7 @@ class MainActivity : AppCompatActivity() {
                     productFlowCoordinator.onOpenSellerProducts(sellerId)
                 },
                 onOpenOwnedProductManage = { productId ->
-                    productFlowCoordinator.onOwnerOpenProductManage(productId)
+                    productFlowCoordinator.onOwnerOpenProductManageFromProfile(productId)
                 },
                 onOpenUserProfileDetail = { mainMenuViewModel.openUserProfileDetail() },
                 onUserProfileDetailBack = { mainMenuViewModel.openUserProfile() },
