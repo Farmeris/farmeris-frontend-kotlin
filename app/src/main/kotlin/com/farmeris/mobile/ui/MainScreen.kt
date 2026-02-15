@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -984,95 +985,130 @@ private fun UserProfileDetailScreen(
         }
 
         if (isViewingOwnProfile && state.isEditMode) {
-            Text(
-                text = stringResource(R.string.user_profile_edit_section_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            OutlinedTextField(
-                value = state.nameInput,
-                onValueChange = { onAction(UserProfileUiAction.NameChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.user_profile_name_label)) },
-            )
-            OutlinedTextField(
-                value = state.ownerInput,
-                onValueChange = { onAction(UserProfileUiAction.OwnerChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.user_profile_owner_label)) },
-            )
-            OutlinedTextField(
-                value = state.contactInput,
-                onValueChange = { onAction(UserProfileUiAction.ContactChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.user_profile_contact_label)) },
-            )
-            OutlinedTextField(
-                value = state.addressInput,
-                onValueChange = { onAction(UserProfileUiAction.AddressChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.user_profile_address_label)) },
-            )
-            OutlinedTextField(
-                value = state.businessRegistrationNumberInput,
-                onValueChange = { onAction(UserProfileUiAction.BusinessRegistrationNumberChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.user_profile_business_registration_label)) },
-            )
-            OutlinedTextField(
-                value = state.taxIdInput,
-                onValueChange = { onAction(UserProfileUiAction.TaxIdChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.user_profile_tax_id_label)) },
-            )
-            OutlinedTextField(
-                value = state.vatNumberInput,
-                onValueChange = { onAction(UserProfileUiAction.VatNumberChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.user_profile_vat_label)) },
-            )
-            OutlinedTextField(
-                value = state.legalAddressInput,
-                onValueChange = { onAction(UserProfileUiAction.LegalAddressChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.user_profile_legal_address_label)) },
-            )
-
-            Button(
-                onClick = {
-                    if (loadedProfile == null) {
-                        onAction(UserProfileUiAction.SaveMine)
-                    } else {
-                        onAction(UserProfileUiAction.UpdateMine)
-                    }
-                },
-                enabled = canEditProfile,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            if (state.isDeleteConfirmationMode) {
                 Text(
-                    stringResource(
-                        if (loadedProfile == null) {
-                            R.string.user_profile_save_button
-                        } else {
-                            R.string.user_profile_update_button
-                        },
-                    ),
+                    text = stringResource(R.string.user_profile_delete_confirm_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.error,
                 )
-            }
-            OutlinedButton(
-                onClick = { onAction(UserProfileUiAction.CancelEditMode) },
-                enabled = canEditProfile,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.user_profile_cancel_edit_button))
-            }
-            if (loadedProfile != null) {
-                OutlinedButton(
+                Text(
+                    text = stringResource(R.string.user_profile_delete_confirm_message),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(
                     onClick = { onAction(UserProfileUiAction.DeleteMine) },
                     enabled = canEditProfile,
                     modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                 ) {
-                    Text(stringResource(R.string.user_profile_delete_button))
+                    Text(stringResource(R.string.user_profile_delete_confirm_button))
+                }
+                OutlinedButton(
+                    onClick = { onAction(UserProfileUiAction.ExitDeleteConfirmationMode) },
+                    enabled = canEditProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.user_profile_delete_cancel_button))
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.user_profile_edit_section_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                OutlinedTextField(
+                    value = state.nameInput,
+                    onValueChange = { onAction(UserProfileUiAction.NameChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.user_profile_name_label)) },
+                )
+                OutlinedTextField(
+                    value = state.ownerInput,
+                    onValueChange = { onAction(UserProfileUiAction.OwnerChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.user_profile_owner_label)) },
+                )
+                OutlinedTextField(
+                    value = state.contactInput,
+                    onValueChange = { onAction(UserProfileUiAction.ContactChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.user_profile_contact_label)) },
+                )
+                OutlinedTextField(
+                    value = state.addressInput,
+                    onValueChange = { onAction(UserProfileUiAction.AddressChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.user_profile_address_label)) },
+                )
+                OutlinedTextField(
+                    value = state.businessRegistrationNumberInput,
+                    onValueChange = { onAction(UserProfileUiAction.BusinessRegistrationNumberChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.user_profile_business_registration_label)) },
+                )
+                OutlinedTextField(
+                    value = state.taxIdInput,
+                    onValueChange = { onAction(UserProfileUiAction.TaxIdChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.user_profile_tax_id_label)) },
+                )
+                OutlinedTextField(
+                    value = state.vatNumberInput,
+                    onValueChange = { onAction(UserProfileUiAction.VatNumberChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.user_profile_vat_label)) },
+                )
+                OutlinedTextField(
+                    value = state.legalAddressInput,
+                    onValueChange = { onAction(UserProfileUiAction.LegalAddressChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.user_profile_legal_address_label)) },
+                )
+
+                Button(
+                    onClick = {
+                        if (loadedProfile == null) {
+                            onAction(UserProfileUiAction.SaveMine)
+                        } else {
+                            onAction(UserProfileUiAction.UpdateMine)
+                        }
+                    },
+                    enabled = canEditProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            if (loadedProfile == null) {
+                                R.string.user_profile_save_button
+                            } else {
+                                R.string.user_profile_update_button
+                            },
+                        ),
+                    )
+                }
+                OutlinedButton(
+                    onClick = { onAction(UserProfileUiAction.CancelEditMode) },
+                    enabled = canEditProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.user_profile_cancel_edit_button))
+                }
+                if (loadedProfile != null) {
+                    Button(
+                        onClick = { onAction(UserProfileUiAction.EnterDeleteConfirmationMode) },
+                        enabled = canEditProfile,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                    ) {
+                        Text(stringResource(R.string.user_profile_delete_button))
+                    }
                 }
             }
         }

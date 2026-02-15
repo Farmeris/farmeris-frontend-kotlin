@@ -48,6 +48,7 @@ class UserProfileViewModel @Inject constructor(
                         sessionUserId = sessionUserId,
                         isEditMode = it.isEditMode && isOwnerContext,
                         isManageProductsMode = it.isManageProductsMode && isOwnerContext && !it.isEditMode,
+                        isDeleteConfirmationMode = it.isDeleteConfirmationMode && isOwnerContext && it.isEditMode,
                     )
                 }
             }
@@ -73,6 +74,8 @@ class UserProfileViewModel @Inject constructor(
             UserProfileUiAction.CancelEditMode -> cancelEditMode()
             UserProfileUiAction.EnterManageProductsMode -> enterManageProductsMode()
             UserProfileUiAction.ExitManageProductsMode -> exitManageProductsMode()
+            UserProfileUiAction.EnterDeleteConfirmationMode -> enterDeleteConfirmationMode()
+            UserProfileUiAction.ExitDeleteConfirmationMode -> exitDeleteConfirmationMode()
             UserProfileUiAction.SaveMine -> saveMine()
             UserProfileUiAction.UpdateMine -> updateMine()
             UserProfileUiAction.DeleteMine -> deleteMine()
@@ -146,6 +149,7 @@ class UserProfileViewModel @Inject constructor(
                 loadedProfile = null,
                 isEditMode = false,
                 isManageProductsMode = false,
+                isDeleteConfirmationMode = false,
                 errorMessage = null,
             )
         }
@@ -199,6 +203,7 @@ class UserProfileViewModel @Inject constructor(
                     selectedSeller = selectedSeller,
                     isEditMode = false,
                     isManageProductsMode = false,
+                    isDeleteConfirmationMode = false,
                     nameInput = "",
                     ownerInput = "",
                     contactInput = "",
@@ -227,6 +232,7 @@ class UserProfileViewModel @Inject constructor(
                                 errorMessage = null,
                                 isEditMode = false,
                                 isManageProductsMode = false,
+                                isDeleteConfirmationMode = false,
                             )
                         }
                         loadSellerProducts(sessionUserId)
@@ -289,6 +295,7 @@ class UserProfileViewModel @Inject constructor(
             it.copy(
                 isEditMode = true,
                 isManageProductsMode = false,
+                isDeleteConfirmationMode = false,
                 errorMessage = null,
             )
         }
@@ -301,6 +308,7 @@ class UserProfileViewModel @Inject constructor(
                 it.copy(
                     isEditMode = false,
                     isManageProductsMode = false,
+                    isDeleteConfirmationMode = false,
                     errorMessage = null,
                 )
             }
@@ -311,6 +319,7 @@ class UserProfileViewModel @Inject constructor(
             it.copy(
                 isEditMode = false,
                 isManageProductsMode = false,
+                isDeleteConfirmationMode = false,
                 nameInput = profile.name,
                 ownerInput = profile.owner,
                 contactInput = profile.contact,
@@ -384,6 +393,10 @@ class UserProfileViewModel @Inject constructor(
             mutableUiState.update { it.copy(errorMessage = "Profile does not exist yet") }
             return
         }
+        if (!current.isDeleteConfirmationMode) {
+            mutableUiState.update { it.copy(errorMessage = "Confirm profile deletion first") }
+            return
+        }
 
         viewModelScope.launch {
             mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -404,6 +417,8 @@ class UserProfileViewModel @Inject constructor(
                             vatNumberInput = "",
                             legalAddressInput = "",
                             isEditMode = false,
+                            isManageProductsMode = false,
+                            isDeleteConfirmationMode = false,
                             sellerProducts = emptyList(),
                             isSellerProductsLoading = false,
                             sellerProductsErrorMessage = null,
@@ -439,6 +454,7 @@ class UserProfileViewModel @Inject constructor(
                 errorMessage = null,
                 isEditMode = false,
                 isManageProductsMode = false,
+                isDeleteConfirmationMode = false,
                 selectedSeller = selectedSeller,
             )
         }
@@ -455,6 +471,7 @@ class UserProfileViewModel @Inject constructor(
             it.copy(
                 isManageProductsMode = true,
                 isEditMode = false,
+                isDeleteConfirmationMode = false,
                 errorMessage = null,
             )
         }
@@ -462,6 +479,29 @@ class UserProfileViewModel @Inject constructor(
 
     private fun exitManageProductsMode() {
         mutableUiState.update { it.copy(isManageProductsMode = false, errorMessage = null) }
+    }
+
+    private fun enterDeleteConfirmationMode() {
+        val current = uiState.value
+        if (!canEditCurrentProfile(current)) {
+            mutableUiState.update { it.copy(errorMessage = "Only profile owner can edit this profile") }
+            return
+        }
+        if (current.loadedProfile == null) {
+            mutableUiState.update { it.copy(errorMessage = "Profile does not exist yet") }
+            return
+        }
+
+        mutableUiState.update {
+            it.copy(
+                isDeleteConfirmationMode = true,
+                errorMessage = null,
+            )
+        }
+    }
+
+    private fun exitDeleteConfirmationMode() {
+        mutableUiState.update { it.copy(isDeleteConfirmationMode = false, errorMessage = null) }
     }
 
     private fun currentForm(): UserProfileForm {

@@ -115,6 +115,10 @@
     <string name="user_profile_save_button">Save (POST)</string>
     <string name="user_profile_update_button">Update (PUT)</string>
     <string name="user_profile_delete_button">Delete My Profile</string>
+    <string name="user_profile_delete_confirm_title">You are about to delete your profile</string>
+    <string name="user_profile_delete_confirm_message">This action is permanent and cannot be undone. Are you sure you want to continue?</string>
+    <string name="user_profile_delete_confirm_button">Yes, Delete My Profile</string>
+    <string name="user_profile_delete_cancel_button">Cancel</string>
     <string name="user_profile_summary_empty">Select a seller profile to view details and products.</string>
 
     <string name="admin_title">Admin</string>
