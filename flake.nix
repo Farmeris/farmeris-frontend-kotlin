@@ -16,7 +16,28 @@
             android_sdk.accept_license = true;
           };
         };
-        androidSdk = pkgs.androidenv.androidPkgs.androidsdk;
+        androidComposition = pkgs.androidenv.composeAndroidPackages {
+          platformVersions = [ "34" "35" ];
+          buildToolsVersions = [ "34.0.0" "35.0.0" ];
+          abiVersions = [ "x86_64" ];
+          includeEmulator = true;
+          includeSystemImages = true;
+          systemImageTypes = [ "google_apis_playstore" ];
+          includeSources = false;
+          useGoogleAPIs = true;
+          extraLicenses = [
+            "android-googletv-license"
+            "android-sdk-arm-dbt-license"
+            "android-sdk-preview-license"
+            "google-gdk-license"
+            "intel-android-extra-license"
+            "intel-android-sysimage-license"
+            "mips-android-sysimage-license"
+          ];
+        };
+        androidSdk = androidComposition.androidsdk;
+        avdName = "phone_play";
+        avdConfig = "$HOME/.android/avd/${avdName}.avd/config.ini";
       in
       {
         devShells.default = pkgs.mkShell {
@@ -27,7 +48,6 @@
 
           buildInputs = with pkgs; [
             androidSdk
-	    pkgs.androidenv.androidPkgs.platform-tools
             gradle
             jdk17
             kotlin
@@ -39,23 +59,36 @@
           ]);
 
           shellHook = ''
-  	    export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+            export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
             unset GRADLE_OPTS
 
-            
+            # Auto-create and configure AVD if it doesn't exist
+            if [ ! -d "$HOME/.android/avd/${avdName}.avd" ]; then
+              echo "Creating AVD '${avdName}'..."
+              avdmanager create avd \
+                --name ${avdName} \
+                --package 'system-images;android-35;google_apis_playstore;x86_64' \
+                --device 'pixel_6' \
+                --force
+            fi
+
+            # Always enforce correct config
+            if [ -f "${avdConfig}" ]; then
+              sed -i 's/^hw.keyboard = no/hw.keyboard = yes/' "${avdConfig}"
+              sed -i 's/^PlayStore.enabled = no/PlayStore.enabled = yes/' "${avdConfig}"
+              sed -i 's/^hw.gpu.enabled = no/hw.gpu.enabled = yes/' "${avdConfig}"
+              grep -q '^hw.gpu.mode' "${avdConfig}" && \
+                sed -i 's/^hw.gpu.mode = .*/hw.gpu.mode = host/' "${avdConfig}" || \
+                echo 'hw.gpu.mode = host' >> "${avdConfig}"
+              grep -q '^hw.ramSize' "${avdConfig}" && \
+                sed -i 's/^hw.ramSize = .*/hw.ramSize = 4096/' "${avdConfig}" || \
+                echo 'hw.ramSize = 4096' >> "${avdConfig}"
+            fi
+
             echo "--- ANDROID CLI DEVELOPMENT ENVIRONMENT ---"
-            echo "1. Create AVD (once):"
-            echo "   avdmanager create avd --name phone --package 'system-images;android-34;google_apis;x86_64'"
-            echo ""
-            echo "2. Run emulator:"
-            echo "   emulator -avd phone"
-            echo "   emulator -avd phone -no-audio -no-snapshot -gpu host &"
-            echo ""
-            echo "3. Build & install:"
-            echo "   ./gradlew uninstallDebug installDebug"
-            echo ""
-            echo "4. Monitor API Logs:"
-            echo "   adb logcat -s FarmerisApi"
+            echo "  emulator -avd ${avdName} -gpu host"
+            echo "  ./gradlew uninstallDebug installDebug"
+            echo "  adb logcat -s FarmerisApi"
             echo "-------------------------------------------"
           '';
         };

@@ -148,9 +148,11 @@ class AuthViewModel @Inject constructor(
                     mutableEffects.emit(AuthUiEffect.ShowMessage("Google sign-in successful"))
                 },
                 onFailure = { error ->
+                    val message = error.message ?: "Google sign-in failed"
                     mutableUiState.update {
-                        it.copy(errorMessage = error.message ?: "Google sign-in failed")
+                        it.copy(errorMessage = message)
                     }
+                    mutableEffects.emit(AuthUiEffect.ShowMessage(message))
                 },
             )
         }

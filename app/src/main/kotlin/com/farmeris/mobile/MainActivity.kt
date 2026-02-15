@@ -11,6 +11,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -245,46 +246,74 @@ class MainActivity : AppCompatActivity() {
         }
 
         val credentialManager = CredentialManager.create(this)
-        val googleSignInOption = GetSignInWithGoogleOption.Builder(webClientId)
-            .setNonce(UUID.randomUUID().toString())
-            .build()
+        val nonce = UUID.randomUUID().toString()
         val request = GetCredentialRequest.Builder()
-            .addCredentialOption(googleSignInOption)
+            .addCredentialOption(
+                GetSignInWithGoogleOption.Builder(webClientId)
+                    .setNonce(nonce)
+                    .build(),
+            )
             .build()
 
         return runCatching {
-            val response = credentialManager.getCredential(
-                context = this,
-                request = request,
-            )
-            val credential = response.credential
-            if (
-                credential is CustomCredential &&
-                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-            ) {
-                val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                val idToken = googleCredential.idToken.trim()
-                if (idToken.isBlank()) {
-                    throw IllegalStateException(getString(R.string.auth_google_signin_token_missing))
-                }
-                idToken
-            } else {
-                throw IllegalStateException(getString(R.string.auth_google_signin_unavailable))
-            }
+            requestIdTokenWith(credentialManager, request)
         }.recoverCatching { error ->
             when (error) {
                 is GetCredentialCancellationException -> {
                     throw IllegalStateException(getString(R.string.auth_oauth_cancelled), error)
                 }
+                is NoCredentialException -> {
+                    throw IllegalStateException(
+                        getString(R.string.auth_google_no_credentials_device_hint_after_fallback),
+                        error,
+                    )
+                }
                 is GetCredentialException -> {
-                    throw IllegalStateException(getString(R.string.auth_google_signin_unavailable), error)
+                    val baseMessage = getString(R.string.auth_google_signin_unavailable)
+                    val diagnostic = if (BuildConfig.DEBUG) {
+                        val reason = error.message?.trim().orEmpty().ifBlank { error.javaClass.simpleName }
+                        "$baseMessage\n$reason"
+                    } else {
+                        baseMessage
+                    }
+                    throw IllegalStateException(diagnostic, error)
                 }
                 is GoogleIdTokenParsingException -> {
-                    throw IllegalStateException(getString(R.string.auth_google_signin_failed), error)
+                    val baseMessage = getString(R.string.auth_google_signin_failed)
+                    val diagnostic = if (BuildConfig.DEBUG) {
+                        val reason = error.message?.trim().orEmpty().ifBlank { error.javaClass.simpleName }
+                        "$baseMessage\n$reason"
+                    } else {
+                        baseMessage
+                    }
+                    throw IllegalStateException(diagnostic, error)
                 }
                 else -> throw error
             }
         }
+    }
+
+    private suspend fun requestIdTokenWith(
+        credentialManager: CredentialManager,
+        request: GetCredentialRequest,
+    ): String {
+        val response = credentialManager.getCredential(
+            context = this,
+            request = request,
+        )
+        val credential = response.credential
+        if (
+            credential is CustomCredential &&
+            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) {
+            val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
+            val idToken = googleCredential.idToken.trim()
+            if (idToken.isBlank()) {
+                throw IllegalStateException(getString(R.string.auth_google_signin_token_missing))
+            }
+            return idToken
+        }
+        throw IllegalStateException(getString(R.string.auth_google_signin_unavailable))
     }
 
     private fun showNotice(message: String) {

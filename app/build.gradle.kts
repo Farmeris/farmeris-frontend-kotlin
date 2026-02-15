@@ -7,6 +7,40 @@ plugins {
     alias(libs.plugins.hilt.android)
 }
 
+import java.io.File
+
+fun String.toBuildConfigStringLiteral(): String {
+    val escaped = this
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+    return "\"$escaped\""
+}
+
+fun readDotEnvValue(projectRoot: File, key: String): String? {
+    val envFile = File(projectRoot, ".env")
+    if (!envFile.exists() || !envFile.isFile) return null
+
+    return envFile.useLines { lines ->
+        lines.map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains('=') }
+            .map { raw ->
+                val index = raw.indexOf('=')
+                val parsedKey = raw.substring(0, index).trim().removePrefix("export ").trim()
+                val parsedValue = raw.substring(index + 1).trim().removeSurrounding("\"").removeSurrounding("'")
+                parsedKey to parsedValue
+            }
+            .firstOrNull { (parsedKey, _) -> parsedKey == key }
+            ?.second
+    }
+}
+
+val googleWebClientId: String = providers.gradleProperty("GOOGLE_WEB_CLIENT_ID")
+    .orElse(providers.environmentVariable("GOOGLE_WEB_CLIENT_ID"))
+    .orElse(readDotEnvValue(rootDir, "GOOGLE_WEB_CLIENT_ID") ?: "")
+    .orElse("")
+    .get()
+    .trim()
+
 android {
     namespace = "com.farmeris.mobile"
     compileSdk = 36
@@ -20,7 +54,11 @@ android {
         versionName = "0.1.0"
 
         buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:3006/\"")
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"\"")
+        buildConfigField(
+            "String",
+            "GOOGLE_WEB_CLIENT_ID",
+            googleWebClientId.toBuildConfigStringLiteral(),
+        )
     }
 
     buildFeatures {

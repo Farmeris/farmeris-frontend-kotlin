@@ -18,6 +18,8 @@
     <string name="auth_google_oauth_button">Continue with Google</string>
     <string name="auth_google_signin_client_id_missing">Google sign-in is not configured on this build.</string>
     <string name="auth_google_signin_unavailable">Google sign-in is unavailable on this device.</string>
+    <string name="auth_google_no_credentials_device_hint">No Google account is configured on this device. Open Play Store (or Settings > Passwords &amp; accounts), add/sign in with a Google account, then try again.</string>
+    <string name="auth_google_no_credentials_device_hint_after_fallback">No eligible Google credential was returned. Check Google Play Services updates and verify Android OAuth client (package + SHA-1) exists in the same Google Cloud project as your Web client ID.</string>
     <string name="auth_google_signin_failed">Google sign-in failed. Please try again.</string>
     <string name="auth_google_signin_token_missing">Google sign-in returned empty token.</string>
     <string name="auth_google_use_standard_login">Use standard login/register instead.</string>
