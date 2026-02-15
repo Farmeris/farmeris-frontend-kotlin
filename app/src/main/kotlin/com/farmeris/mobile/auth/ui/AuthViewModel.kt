@@ -51,27 +51,27 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun onLoginInputChanged(value: String) {
+    private fun onLoginInputChanged(value: String) {
         mutableUiState.update { it.copy(loginInput = value, errorMessage = null) }
     }
 
-    fun onLoginPasswordInputChanged(value: String) {
+    private fun onLoginPasswordInputChanged(value: String) {
         mutableUiState.update { it.copy(loginPasswordInput = value, errorMessage = null) }
     }
 
-    fun onRegisterUsernameChanged(value: String) {
+    private fun onRegisterUsernameChanged(value: String) {
         mutableUiState.update { it.copy(registerUsernameInput = value, errorMessage = null) }
     }
 
-    fun onRegisterEmailChanged(value: String) {
+    private fun onRegisterEmailChanged(value: String) {
         mutableUiState.update { it.copy(registerEmailInput = value, errorMessage = null) }
     }
 
-    fun onRegisterPasswordChanged(value: String) {
+    private fun onRegisterPasswordChanged(value: String) {
         mutableUiState.update { it.copy(registerPasswordInput = value, errorMessage = null) }
     }
 
-    fun onRegisterPasswordConfirmationChanged(value: String) {
+    private fun onRegisterPasswordConfirmationChanged(value: String) {
         mutableUiState.update {
             it.copy(
                 registerPasswordConfirmationInput = value,
@@ -80,21 +80,21 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun switchToLoginMode() {
+    private fun switchToLoginMode() {
         mutableUiState.update { it.copy(mode = AuthMode.LOGIN, errorMessage = null) }
     }
 
-    fun switchToRegisterMode() {
+    private fun switchToRegisterMode() {
         mutableUiState.update { it.copy(mode = AuthMode.REGISTER, errorMessage = null) }
     }
 
-    fun startGoogleOAuth() {
+    private fun startGoogleOAuth() {
         viewModelScope.launch {
             mutableEffects.emit(AuthUiEffect.OpenGoogleOAuth)
         }
     }
 
-    fun login() {
+    private fun login() {
         val current = uiState.value
         if (current.loginInput.isBlank()) {
             mutableUiState.update { it.copy(errorMessage = "Login/email is required") }
@@ -123,7 +123,7 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun register() {
+    private fun register() {
         val current = uiState.value
 
         if (current.registerUsernameInput.length < 3) {
@@ -166,7 +166,7 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun refreshCsrfToken() {
+    private fun refreshCsrfToken() {
         viewModelScope.launch {
             mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.refreshCsrfToken()
@@ -185,7 +185,7 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun logout() {
+    private fun logout() {
         viewModelScope.launch {
             mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.logout()

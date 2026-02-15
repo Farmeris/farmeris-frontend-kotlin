@@ -28,7 +28,7 @@ class ViewerProductsViewModel @Inject constructor(
         }
     }
 
-    fun loadAllProducts() {
+    private fun loadAllProducts() {
         viewModelScope.launch {
             mutableUiState.update {
                 it.copy(
@@ -61,7 +61,7 @@ class ViewerProductsViewModel @Inject constructor(
         }
     }
 
-    fun loadProductsBySeller(userId: String) {
+    private fun loadProductsBySeller(userId: String) {
         viewModelScope.launch {
             mutableUiState.update {
                 it.copy(
@@ -94,7 +94,7 @@ class ViewerProductsViewModel @Inject constructor(
         }
     }
 
-    fun openProductDetail(productId: String) {
+    private fun openProductDetail(productId: String) {
         viewModelScope.launch {
             mutableUiState.update {
                 it.copy(
@@ -128,7 +128,7 @@ class ViewerProductsViewModel @Inject constructor(
         }
     }
 
-    fun clearProductDetail() {
+    private fun clearProductDetail() {
         mutableUiState.update {
             it.copy(
                 detail = null,

@@ -27,10 +27,10 @@ class AuthViewModelValidationTest {
     @Test
     fun login_withBlankLogin_showsValidationError() {
         val viewModel = AuthViewModel(repository = NoopAuthGateway)
-        viewModel.onLoginInputChanged("")
-        viewModel.onLoginPasswordInputChanged("StrongPass123")
+        viewModel.onAction(AuthUiAction.LoginInputChanged(""))
+        viewModel.onAction(AuthUiAction.LoginPasswordInputChanged("StrongPass123"))
 
-        viewModel.login()
+        viewModel.onAction(AuthUiAction.SubmitLogin)
 
         assertEquals("Login/email is required", viewModel.uiState.value.errorMessage)
     }
@@ -38,10 +38,10 @@ class AuthViewModelValidationTest {
     @Test
     fun login_withShortPassword_showsValidationError() {
         val viewModel = AuthViewModel(repository = NoopAuthGateway)
-        viewModel.onLoginInputChanged("alice@example.com")
-        viewModel.onLoginPasswordInputChanged("short")
+        viewModel.onAction(AuthUiAction.LoginInputChanged("alice@example.com"))
+        viewModel.onAction(AuthUiAction.LoginPasswordInputChanged("short"))
 
-        viewModel.login()
+        viewModel.onAction(AuthUiAction.SubmitLogin)
 
         assertEquals("Password must be at least 8 characters", viewModel.uiState.value.errorMessage)
     }
@@ -49,12 +49,12 @@ class AuthViewModelValidationTest {
     @Test
     fun register_withInvalidEmail_showsValidationError() {
         val viewModel = AuthViewModel(repository = NoopAuthGateway)
-        viewModel.onRegisterUsernameChanged("alice")
-        viewModel.onRegisterEmailChanged("invalid-email")
-        viewModel.onRegisterPasswordChanged("StrongPass123")
-        viewModel.onRegisterPasswordConfirmationChanged("StrongPass123")
+        viewModel.onAction(AuthUiAction.RegisterUsernameChanged("alice"))
+        viewModel.onAction(AuthUiAction.RegisterEmailChanged("invalid-email"))
+        viewModel.onAction(AuthUiAction.RegisterPasswordChanged("StrongPass123"))
+        viewModel.onAction(AuthUiAction.RegisterPasswordConfirmationChanged("StrongPass123"))
 
-        viewModel.register()
+        viewModel.onAction(AuthUiAction.SubmitRegister)
 
         assertEquals("Valid email is required", viewModel.uiState.value.errorMessage)
     }
@@ -62,12 +62,12 @@ class AuthViewModelValidationTest {
     @Test
     fun register_withMismatchedPasswordConfirmation_showsValidationError() {
         val viewModel = AuthViewModel(repository = NoopAuthGateway)
-        viewModel.onRegisterUsernameChanged("alice")
-        viewModel.onRegisterEmailChanged("alice@example.com")
-        viewModel.onRegisterPasswordChanged("StrongPass123")
-        viewModel.onRegisterPasswordConfirmationChanged("StrongPass1234")
+        viewModel.onAction(AuthUiAction.RegisterUsernameChanged("alice"))
+        viewModel.onAction(AuthUiAction.RegisterEmailChanged("alice@example.com"))
+        viewModel.onAction(AuthUiAction.RegisterPasswordChanged("StrongPass123"))
+        viewModel.onAction(AuthUiAction.RegisterPasswordConfirmationChanged("StrongPass1234"))
 
-        viewModel.register()
+        viewModel.onAction(AuthUiAction.SubmitRegister)
 
         assertEquals("Password confirmation does not match", viewModel.uiState.value.errorMessage)
     }

@@ -58,22 +58,22 @@ class UserProfileViewModel @Inject constructor(
         }
     }
 
-    fun onLookupUserIdChanged(value: String) {
+    private fun onLookupUserIdChanged(value: String) {
         mutableState.update { it.copy(lookupUserIdInput = value.trim(), errorMessage = null) }
     }
 
-    fun onNameChanged(value: String) = mutableState.update { it.copy(nameInput = value, errorMessage = null) }
-    fun onOwnerChanged(value: String) = mutableState.update { it.copy(ownerInput = value, errorMessage = null) }
-    fun onContactChanged(value: String) = mutableState.update { it.copy(contactInput = value, errorMessage = null) }
-    fun onAddressChanged(value: String) = mutableState.update { it.copy(addressInput = value, errorMessage = null) }
-    fun onBusinessRegistrationNumberChanged(value: String) = mutableState.update {
+    private fun onNameChanged(value: String) = mutableState.update { it.copy(nameInput = value, errorMessage = null) }
+    private fun onOwnerChanged(value: String) = mutableState.update { it.copy(ownerInput = value, errorMessage = null) }
+    private fun onContactChanged(value: String) = mutableState.update { it.copy(contactInput = value, errorMessage = null) }
+    private fun onAddressChanged(value: String) = mutableState.update { it.copy(addressInput = value, errorMessage = null) }
+    private fun onBusinessRegistrationNumberChanged(value: String) = mutableState.update {
         it.copy(businessRegistrationNumberInput = value, errorMessage = null)
     }
-    fun onTaxIdChanged(value: String) = mutableState.update { it.copy(taxIdInput = value, errorMessage = null) }
-    fun onVatNumberChanged(value: String) = mutableState.update { it.copy(vatNumberInput = value, errorMessage = null) }
-    fun onLegalAddressChanged(value: String) = mutableState.update { it.copy(legalAddressInput = value, errorMessage = null) }
+    private fun onTaxIdChanged(value: String) = mutableState.update { it.copy(taxIdInput = value, errorMessage = null) }
+    private fun onVatNumberChanged(value: String) = mutableState.update { it.copy(vatNumberInput = value, errorMessage = null) }
+    private fun onLegalAddressChanged(value: String) = mutableState.update { it.copy(legalAddressInput = value, errorMessage = null) }
 
-    fun loadByLookupUserId() {
+    private fun loadByLookupUserId() {
         val userId = uiState.value.lookupUserIdInput
         if (userId.isBlank()) {
             mutableState.update { it.copy(errorMessage = "User ID is required") }
@@ -96,7 +96,7 @@ class UserProfileViewModel @Inject constructor(
         }
     }
 
-    fun loadMine() {
+    private fun loadMine() {
         viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.getMine()
@@ -111,7 +111,7 @@ class UserProfileViewModel @Inject constructor(
         }
     }
 
-    fun saveMine() {
+    private fun saveMine() {
         viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.saveMine(currentForm())
@@ -129,7 +129,7 @@ class UserProfileViewModel @Inject constructor(
         }
     }
 
-    fun updateMine() {
+    private fun updateMine() {
         viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.updateMine(currentForm())
@@ -147,7 +147,7 @@ class UserProfileViewModel @Inject constructor(
         }
     }
 
-    fun deleteMine() {
+    private fun deleteMine() {
         viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.deleteMine()

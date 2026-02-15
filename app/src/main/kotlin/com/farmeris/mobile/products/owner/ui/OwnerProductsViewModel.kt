@@ -71,39 +71,39 @@ class OwnerProductsViewModel @Inject constructor(
         }
     }
 
-    fun onCreateTitleChanged(value: String) {
+    private fun onCreateTitleChanged(value: String) {
         mutableUiState.update { it.copy(createTitleInput = value, createErrorMessage = null) }
     }
 
-    fun onCreateDescriptionChanged(value: String) {
+    private fun onCreateDescriptionChanged(value: String) {
         mutableUiState.update { it.copy(createDescriptionInput = value, createErrorMessage = null) }
     }
 
-    fun onCreateDescriptionShortChanged(value: String) {
+    private fun onCreateDescriptionShortChanged(value: String) {
         mutableUiState.update { it.copy(createDescriptionShortInput = value, createErrorMessage = null) }
     }
 
-    fun onCreateTagNameChanged(value: String) {
+    private fun onCreateTagNameChanged(value: String) {
         mutableUiState.update { it.copy(createTagNameInput = value, createErrorMessage = null) }
     }
 
-    fun onCreateTagPriceChanged(value: String) {
+    private fun onCreateTagPriceChanged(value: String) {
         mutableUiState.update { it.copy(createTagPriceInput = value, createErrorMessage = null) }
     }
 
-    fun onManageTitleChanged(value: String) {
+    private fun onManageTitleChanged(value: String) {
         mutableUiState.update { it.copy(manageTitleInput = value, manageErrorMessage = null) }
     }
 
-    fun onManageDescriptionChanged(value: String) {
+    private fun onManageDescriptionChanged(value: String) {
         mutableUiState.update { it.copy(manageDescriptionInput = value, manageErrorMessage = null) }
     }
 
-    fun onManageDescriptionShortChanged(value: String) {
+    private fun onManageDescriptionShortChanged(value: String) {
         mutableUiState.update { it.copy(manageDescriptionShortInput = value, manageErrorMessage = null) }
     }
 
-    fun loadManagedProduct(productId: String) {
+    private fun loadManagedProduct(productId: String) {
         if (productId.isBlank()) {
             mutableUiState.update { it.copy(manageErrorMessage = "Product ID is required") }
             return
@@ -132,7 +132,7 @@ class OwnerProductsViewModel @Inject constructor(
         }
     }
 
-    fun createProduct(
+    private fun createProduct(
         titleInput: String,
         descriptionInput: String,
         descriptionShortInput: String,
@@ -242,7 +242,7 @@ class OwnerProductsViewModel @Inject constructor(
         }
     }
 
-    fun saveManagedProductDetails() {
+    private fun saveManagedProductDetails() {
         val current = uiState.value
         if (!current.canCreateProduct) {
             mutableUiState.update { it.copy(manageErrorMessage = "Seller role or higher is required") }
@@ -303,7 +303,7 @@ class OwnerProductsViewModel @Inject constructor(
         }
     }
 
-    fun uploadGalleryImagesForLastCreated(images: List<ProductUploadImage>) {
+    private fun uploadGalleryImagesForLastCreated(images: List<ProductUploadImage>) {
         if (images.isEmpty()) {
             return
         }
@@ -341,7 +341,7 @@ class OwnerProductsViewModel @Inject constructor(
         }
     }
 
-    fun uploadCardImageForLastCreated(image: ProductUploadImage) {
+    private fun uploadCardImageForLastCreated(image: ProductUploadImage) {
         val productId = uiState.value.lastCreatedProductId
         if (productId.isNullOrBlank()) {
             mutableUiState.update { it.copy(uploadErrorMessage = "Create or load a product first") }
@@ -375,7 +375,7 @@ class OwnerProductsViewModel @Inject constructor(
         }
     }
 
-    fun deleteGalleryImage(imageId: String) {
+    private fun deleteGalleryImage(imageId: String) {
         val productId = uiState.value.lastCreatedProductId
         if (productId.isNullOrBlank()) {
             mutableUiState.update { it.copy(uploadErrorMessage = "Create or load a product first") }
@@ -409,7 +409,7 @@ class OwnerProductsViewModel @Inject constructor(
         }
     }
 
-    fun deleteCardImage() {
+    private fun deleteCardImage() {
         val productId = uiState.value.lastCreatedProductId
         if (productId.isNullOrBlank()) {
             mutableUiState.update { it.copy(uploadErrorMessage = "Create or load a product first") }
@@ -443,7 +443,7 @@ class OwnerProductsViewModel @Inject constructor(
         }
     }
 
-    fun setCardImageFromGallery(imageId: String) {
+    private fun setCardImageFromGallery(imageId: String) {
         val current = uiState.value
         val productId = current.lastCreatedProductId
         if (productId.isNullOrBlank()) {

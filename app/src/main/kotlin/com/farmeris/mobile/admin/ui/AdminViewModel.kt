@@ -53,7 +53,7 @@ class AdminViewModel @Inject constructor(
         }
     }
 
-    fun loadUsers() {
+    private fun loadUsers() {
         val current = uiState.value
         if (!current.hasAdminAccess) {
             mutableState.update { it.copy(errorMessage = "Admin scope is required") }
@@ -92,7 +92,7 @@ class AdminViewModel @Inject constructor(
         }
     }
 
-    fun promoteBuyerToSeller(userId: String) {
+    private fun promoteBuyerToSeller(userId: String) {
         val current = uiState.value
         if (!current.hasAdminAccess) {
             mutableState.update { it.copy(errorMessage = "Admin scope is required") }

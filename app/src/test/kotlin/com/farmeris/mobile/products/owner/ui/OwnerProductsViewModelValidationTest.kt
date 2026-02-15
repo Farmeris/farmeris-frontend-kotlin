@@ -36,12 +36,14 @@ class OwnerProductsViewModelValidationTest {
     fun createProduct_withoutSellerRole_showsRoleError() {
         val viewModel = OwnerProductsViewModel(repository = NoopOwnerProductsGateway)
 
-        viewModel.createProduct(
-            titleInput = "Valid title",
-            descriptionInput = "Valid description with enough length",
-            descriptionShortInput = "Valid short",
-            tagNameInput = "",
-            tagPriceInput = "",
+        viewModel.onAction(
+            OwnerProductsUiAction.CreateProduct(
+                titleInput = "Valid title",
+                descriptionInput = "Valid description with enough length",
+                descriptionShortInput = "Valid short",
+                tagNameInput = "",
+                tagPriceInput = "",
+            ),
         )
 
         assertEquals("Seller role or higher is required", viewModel.uiState.value.createErrorMessage)
@@ -64,7 +66,7 @@ class OwnerProductsViewModelValidationTest {
         val viewModel = OwnerProductsViewModel(repository = NoopOwnerProductsGateway)
         testScheduler.advanceUntilIdle()
 
-        viewModel.saveManagedProductDetails()
+        viewModel.onAction(OwnerProductsUiAction.SaveManagedProductDetails)
 
         assertEquals("Create or load a product first", viewModel.uiState.value.manageErrorMessage)
     }
@@ -73,7 +75,7 @@ class OwnerProductsViewModelValidationTest {
     fun setCardImageFromGallery_withoutLoadedProduct_showsMissingProductError() {
         val viewModel = OwnerProductsViewModel(repository = NoopOwnerProductsGateway)
 
-        viewModel.setCardImageFromGallery(imageId = "image-1")
+        viewModel.onAction(OwnerProductsUiAction.SetCardImageFromGallery(imageId = "image-1"))
 
         assertEquals("Create or load a product first", viewModel.uiState.value.uploadErrorMessage)
     }
