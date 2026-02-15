@@ -16,3 +16,8 @@ dependencyResolutionManagement {
 
 rootProject.name = "farmeris"
 include(":app")
+include(":core:common")
+include(":feature:auth")
+include(":feature:products")
+include(":feature:userprofile")
+include(":feature:admin")

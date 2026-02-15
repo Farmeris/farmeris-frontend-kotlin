@@ -306,8 +306,9 @@ private fun AuthScreen(
                 Text(stringResource(R.string.auth_google_oauth_button))
             }
         } else {
+            val session = state.session
             Text(
-                text = state.session.toSummary(),
+                text = session?.toSummary().orEmpty(),
                 style = MaterialTheme.typography.bodySmall,
             )
             Row(
@@ -624,14 +625,15 @@ private fun ProductDetailScreen(
                 fontWeight = FontWeight.Bold,
             )
         }
-        if (!detail.shortDescription.isNullOrBlank()) {
+        val shortDescription = detail.shortDescription
+        if (!shortDescription.isNullOrBlank()) {
             Text(
                 text = stringResource(R.string.product_detail_short_description_label),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = detail.shortDescription,
+                text = shortDescription,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -653,14 +655,15 @@ private fun ProductDetailScreen(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        if (!detail.description.isNullOrBlank()) {
+        val description = detail.description
+        if (!description.isNullOrBlank()) {
             Text(
                 text = stringResource(R.string.product_detail_description_label),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = detail.description,
+                text = description,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

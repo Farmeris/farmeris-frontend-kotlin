@@ -83,6 +83,12 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:common"))
+    implementation(project(":feature:auth"))
+    implementation(project(":feature:products"))
+    implementation(project(":feature:userprofile"))
+    implementation(project(":feature:admin"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
