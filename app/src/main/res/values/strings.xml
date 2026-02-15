@@ -74,6 +74,14 @@
     <string name="product_detail_back_to_manage_button">Back To Manage Product</string>
     <string name="product_detail_title_placeholder">Product</string>
     <string name="product_detail_body_placeholder">No product detail loaded.</string>
+    <string name="product_detail_short_description_label">Summary</string>
+    <string name="product_detail_author_format">Author: %1$s</string>
+    <string name="product_detail_price_format">Price: %1$s</string>
+    <string name="product_detail_tags_format">Tags: %1$s</string>
+    <string name="product_detail_description_label">Details</string>
+    <string name="product_detail_gallery_label">Gallery</string>
+    <string name="product_detail_no_images">No images available.</string>
+    <string name="product_detail_image_content_description_format">Product image %1$d</string>
     <string name="notice_title">Notice</string>
 
     <string name="user_profile_title">User Profile</string>

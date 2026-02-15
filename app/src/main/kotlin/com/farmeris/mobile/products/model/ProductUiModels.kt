@@ -12,7 +12,12 @@ data class ProductListItem(
 
 data class ProductDetail(
     val title: String,
-    val body: String,
+    val description: String,
+    val shortDescription: String?,
+    val authorId: String,
+    val priceLabel: String,
+    val tagsLabel: String,
+    val imageUrls: List<String>,
 )
 
 data class ProductUploadImage(

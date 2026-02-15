@@ -608,15 +608,88 @@ private fun ProductDetailScreen(
             CircularProgressIndicator(modifier = Modifier.size(28.dp))
         }
         ErrorText(state.detailErrorMessage)
+        val detail = state.detail
+        if (detail == null) {
+            Text(
+                text = stringResource(R.string.product_detail_title_placeholder),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = stringResource(R.string.product_detail_body_placeholder),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            return@Column
+        }
+
         Text(
-            text = state.detail?.title ?: stringResource(R.string.product_detail_title_placeholder),
+            text = detail.title,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
+        if (!detail.shortDescription.isNullOrBlank()) {
+            Text(
+                text = stringResource(R.string.product_detail_short_description_label),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = detail.shortDescription,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         Text(
-            text = state.detail?.body ?: stringResource(R.string.product_detail_body_placeholder),
+            text = stringResource(R.string.product_detail_author_format, detail.authorId),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = stringResource(R.string.product_detail_price_format, detail.priceLabel),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = stringResource(R.string.product_detail_tags_format, detail.tagsLabel),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = stringResource(R.string.product_detail_description_label),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = detail.description,
             style = MaterialTheme.typography.bodyMedium,
         )
+        Text(
+            text = stringResource(R.string.product_detail_gallery_label),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (detail.imageUrls.isEmpty()) {
+            Text(
+                text = stringResource(R.string.product_detail_no_images),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } else {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(detail.imageUrls.size) { index ->
+                    AsyncImage(
+                        model = detail.imageUrls[index],
+                        contentDescription = stringResource(
+                            R.string.product_detail_image_content_description_format,
+                            index + 1,
+                        ),
+                        modifier = Modifier
+                            .width(260.dp)
+                            .height(180.dp)
+                            .background(Color.LightGray),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+            }
+        }
     }
 }
 

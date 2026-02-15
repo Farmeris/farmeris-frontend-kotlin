@@ -91,21 +91,20 @@ private fun ProductResponseDto.toListItem(): ProductListItem {
 
 private fun ProductResponseDto.toDetail(): ProductDetail {
     val tagNames = tags.mapNotNull { it.name }.filter { it.isNotBlank() }
-    val galleryCount = galleryImages.size
-    val cardCount = cardImages.size
-
-    val body = buildString {
-        appendLine(product.description)
-        appendLine()
-        appendLine("Seller: ${product.sellerId}")
-        appendLine("Tags: ${if (tagNames.isEmpty()) "none" else tagNames.joinToString(", ")}")
-        appendLine("Gallery images: $galleryCount")
-        appendLine("Card images: $cardCount")
-    }
+    val firstPrice = tags.firstNotNullOfOrNull { it.price }
+    val imageUrls = listOfNotNull(
+        cardImages.firstNotNullOfOrNull { it.toResolvedApiUrl() },
+        *galleryImages.mapNotNull { it.toResolvedApiUrl() }.toTypedArray(),
+    ).distinct()
 
     return ProductDetail(
         title = product.title,
-        body = body,
+        description = product.description,
+        shortDescription = product.descriptionShort,
+        authorId = product.sellerId,
+        priceLabel = if (firstPrice != null) "$firstPrice EUR" else "Price on request",
+        tagsLabel = if (tagNames.isEmpty()) "No tags" else tagNames.joinToString(", "),
+        imageUrls = imageUrls,
     )
 }
 

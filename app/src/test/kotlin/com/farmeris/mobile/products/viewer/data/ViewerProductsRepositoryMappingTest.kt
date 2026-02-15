@@ -70,6 +70,59 @@ class ViewerProductsRepositoryMappingTest {
         val items = result.getOrThrow()
         assertEquals("https://cdn.example.com/card.jpg", items.first().cardImageUrl)
     }
+
+    @Test
+    fun getDetail_mapsStructuredDetailAndImageCarouselUrls() = runTest {
+        val response = productResponse(
+            cardImages = listOf(
+                UploadedImageDto(
+                    imageId = "card-1",
+                    fileName = "card.jpg",
+                    filePath = "uploads/card.jpg",
+                    url = null,
+                ),
+            ),
+            galleryImages = listOf(
+                UploadedImageDto(
+                    imageId = "gallery-1",
+                    fileName = "gallery-1.jpg",
+                    filePath = null,
+                    url = "https://cdn.example.com/gallery-1.jpg",
+                ),
+                UploadedImageDto(
+                    imageId = "gallery-2",
+                    fileName = "gallery-2.jpg",
+                    filePath = "/static/uploads/gallery-2.jpg",
+                    url = null,
+                ),
+            ),
+        )
+        val repository = ViewerProductsRepository(
+            api = FakeViewerProductsApi(
+                productsBySeller = listOf(response),
+                productDetail = response,
+            ),
+        )
+
+        val result = repository.getDetail("product-1")
+
+        assertTrue(result.isSuccess)
+        val detail = result.getOrThrow()
+        assertEquals("Honey", detail.title)
+        assertEquals("Forest honey from local beehives", detail.description)
+        assertEquals("Forest honey", detail.shortDescription)
+        assertEquals("seller-1", detail.authorId)
+        assertEquals("10.50 EUR", detail.priceLabel)
+        assertEquals("500g", detail.tagsLabel)
+        assertEquals(
+            listOf(
+                "http://10.0.2.2:3006/static/uploads/card.jpg",
+                "https://cdn.example.com/gallery-1.jpg",
+                "http://10.0.2.2:3006/static/uploads/gallery-2.jpg",
+            ),
+            detail.imageUrls,
+        )
+    }
 }
 
 private class FakeViewerProductsApi(
@@ -94,6 +147,7 @@ private class FakeViewerProductsApi(
 
 private fun productResponse(
     cardImages: List<UploadedImageDto>,
+    galleryImages: List<UploadedImageDto> = emptyList(),
 ): ProductResponseDto {
     return ProductResponseDto(
         product = ProductDto(
@@ -103,7 +157,7 @@ private fun productResponse(
             descriptionShort = "Forest honey",
             sellerId = "seller-1",
         ),
-        galleryImages = emptyList(),
+        galleryImages = galleryImages,
         cardImages = cardImages,
         tags = listOf(TagDto(name = "500g", price = BigDecimal("10.50"))),
     )
