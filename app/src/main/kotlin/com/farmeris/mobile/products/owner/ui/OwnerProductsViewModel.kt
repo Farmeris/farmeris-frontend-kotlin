@@ -2,7 +2,6 @@ package com.farmeris.mobile.products.owner.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.farmeris.mobile.core.network.ApiClient
 import com.farmeris.mobile.core.rbac.RbacPolicy
 import com.farmeris.mobile.core.rbac.UserRole
 import com.farmeris.mobile.core.session.SessionStore
@@ -11,8 +10,8 @@ import com.farmeris.mobile.products.model.CreateProductTagRequestDto
 import com.farmeris.mobile.products.model.ProductUploadImage
 import com.farmeris.mobile.products.model.UpdateProductRequestDto
 import com.farmeris.mobile.products.owner.data.OwnerProductsGateway
-import com.farmeris.mobile.products.owner.data.OwnerProductsRepository
 import com.farmeris.mobile.products.owner.model.OwnerManagedProduct
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,9 +20,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
+import javax.inject.Inject
 
-class OwnerProductsViewModel(
-    private val repository: OwnerProductsGateway = OwnerProductsRepository(ApiClient.ownerProductsApi),
+@HiltViewModel
+class OwnerProductsViewModel @Inject constructor(
+    private val repository: OwnerProductsGateway,
 ) : ViewModel() {
 
     private val mutableUiState = MutableStateFlow(OwnerProductsUiState())

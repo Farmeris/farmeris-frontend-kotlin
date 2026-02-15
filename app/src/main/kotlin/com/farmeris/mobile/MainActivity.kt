@@ -30,7 +30,9 @@ import com.farmeris.mobile.products.viewer.ui.ViewerProductsAdapter
 import com.farmeris.mobile.products.viewer.ui.ViewerProductsViewModel
 import com.farmeris.mobile.userprofile.ui.UserProfileSectionUi
 import com.farmeris.mobile.userprofile.ui.UserProfileViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     private val viewerProductsViewModel: ViewerProductsViewModel by viewModels()
     private val ownerProductsViewModel: OwnerProductsViewModel by viewModels()

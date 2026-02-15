@@ -19,8 +19,9 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import java.net.URLConnection
+import javax.inject.Inject
 
-class OwnerProductsRepository(
+class OwnerProductsRepository @Inject constructor(
     private val api: OwnerProductsApi,
 ) : OwnerProductsGateway {
     private val downloadClient = OkHttpClient()

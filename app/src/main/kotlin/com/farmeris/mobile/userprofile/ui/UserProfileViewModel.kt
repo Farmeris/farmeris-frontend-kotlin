@@ -2,11 +2,11 @@ package com.farmeris.mobile.userprofile.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.farmeris.mobile.core.network.ApiClient
 import com.farmeris.mobile.core.session.SessionStore
 import com.farmeris.mobile.userprofile.data.UserProfileRepository
 import com.farmeris.mobile.userprofile.model.UserProfile
 import com.farmeris.mobile.userprofile.model.UserProfileForm
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,10 +14,12 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class UserProfileViewModel : ViewModel() {
-    private val repository = UserProfileRepository(ApiClient.userProfileApi)
-
+@HiltViewModel
+class UserProfileViewModel @Inject constructor(
+    private val repository: UserProfileRepository,
+) : ViewModel() {
     private val mutableState = MutableStateFlow(UserProfileUiState())
     val uiState: StateFlow<UserProfileUiState> = mutableState.asStateFlow()
 

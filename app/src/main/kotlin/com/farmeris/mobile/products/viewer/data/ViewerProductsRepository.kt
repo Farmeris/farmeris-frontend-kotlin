@@ -10,8 +10,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import retrofit2.HttpException
+import javax.inject.Inject
 
-class ViewerProductsRepository(
+class ViewerProductsRepository @Inject constructor(
     private val api: ViewerProductsApi,
 ) : ViewerProductsGateway {
     override

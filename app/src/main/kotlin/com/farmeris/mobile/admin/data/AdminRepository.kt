@@ -6,8 +6,9 @@ import com.farmeris.mobile.admin.model.AdminUser
 import com.farmeris.mobile.admin.model.toAdminUser
 import com.google.gson.Gson
 import retrofit2.HttpException
+import javax.inject.Inject
 
-class AdminRepository(
+class AdminRepository @Inject constructor(
     private val api: AdminApi,
 ) {
     suspend fun listAllUsers(): Result<List<AdminUser>> {

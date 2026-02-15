@@ -9,8 +9,9 @@ import com.farmeris.mobile.userprofile.model.toRequestDto
 import com.farmeris.mobile.userprofile.model.toUserProfile
 import com.google.gson.Gson
 import retrofit2.HttpException
+import javax.inject.Inject
 
-class UserProfileRepository(
+class UserProfileRepository @Inject constructor(
     private val api: UserProfileApi,
 ) {
     suspend fun getByUserId(userId: String): Result<UserProfile> {

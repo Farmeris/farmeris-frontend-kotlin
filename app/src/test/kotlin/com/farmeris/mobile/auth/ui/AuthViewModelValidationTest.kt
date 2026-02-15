@@ -1,5 +1,7 @@
 package com.farmeris.mobile.auth.ui
 
+import com.farmeris.mobile.auth.data.AuthGateway
+import com.farmeris.mobile.auth.model.AuthSession
 import com.farmeris.mobile.core.session.SessionStore
 import com.farmeris.mobile.testing.MainDispatcherRule
 import org.junit.After
@@ -24,7 +26,7 @@ class AuthViewModelValidationTest {
 
     @Test
     fun login_withBlankLogin_showsValidationError() {
-        val viewModel = AuthViewModel()
+        val viewModel = AuthViewModel(repository = NoopAuthGateway)
         viewModel.onLoginInputChanged("")
         viewModel.onLoginPasswordInputChanged("StrongPass123")
 
@@ -35,7 +37,7 @@ class AuthViewModelValidationTest {
 
     @Test
     fun login_withShortPassword_showsValidationError() {
-        val viewModel = AuthViewModel()
+        val viewModel = AuthViewModel(repository = NoopAuthGateway)
         viewModel.onLoginInputChanged("alice@example.com")
         viewModel.onLoginPasswordInputChanged("short")
 
@@ -46,7 +48,7 @@ class AuthViewModelValidationTest {
 
     @Test
     fun register_withInvalidEmail_showsValidationError() {
-        val viewModel = AuthViewModel()
+        val viewModel = AuthViewModel(repository = NoopAuthGateway)
         viewModel.onRegisterUsernameChanged("alice")
         viewModel.onRegisterEmailChanged("invalid-email")
         viewModel.onRegisterPasswordChanged("StrongPass123")
@@ -59,7 +61,7 @@ class AuthViewModelValidationTest {
 
     @Test
     fun register_withMismatchedPasswordConfirmation_showsValidationError() {
-        val viewModel = AuthViewModel()
+        val viewModel = AuthViewModel(repository = NoopAuthGateway)
         viewModel.onRegisterUsernameChanged("alice")
         viewModel.onRegisterEmailChanged("alice@example.com")
         viewModel.onRegisterPasswordChanged("StrongPass123")
@@ -68,5 +70,28 @@ class AuthViewModelValidationTest {
         viewModel.register()
 
         assertEquals("Password confirmation does not match", viewModel.uiState.value.errorMessage)
+    }
+}
+
+private object NoopAuthGateway : AuthGateway {
+    override suspend fun login(login: String, password: String): Result<AuthSession> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
+    }
+
+    override suspend fun register(
+        username: String,
+        email: String,
+        password: String,
+        passwordConfirmation: String,
+    ): Result<AuthSession> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
+    }
+
+    override suspend fun refreshCsrfToken(): Result<AuthSession> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
+    }
+
+    override suspend fun logout(): Result<Unit> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
     }
 }

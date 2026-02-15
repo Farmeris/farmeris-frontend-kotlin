@@ -2,6 +2,12 @@ package com.farmeris.mobile.products.owner.ui
 
 import com.farmeris.mobile.auth.model.AuthSession
 import com.farmeris.mobile.core.session.SessionStore
+import com.farmeris.mobile.products.model.CreateProductRequestDto
+import com.farmeris.mobile.products.model.ProductUploadImage
+import com.farmeris.mobile.products.model.UpdateProductRequestDto
+import com.farmeris.mobile.products.owner.data.OwnerProductsGateway
+import com.farmeris.mobile.products.owner.model.OwnerManagedProduct
+import com.farmeris.mobile.products.owner.model.OwnerManagedProductImage
 import com.farmeris.mobile.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -28,7 +34,7 @@ class OwnerProductsViewModelValidationTest {
 
     @Test
     fun createProduct_withoutSellerRole_showsRoleError() {
-        val viewModel = OwnerProductsViewModel()
+        val viewModel = OwnerProductsViewModel(repository = NoopOwnerProductsGateway)
 
         viewModel.createProduct(
             titleInput = "Valid title",
@@ -55,7 +61,7 @@ class OwnerProductsViewModelValidationTest {
             ),
         )
 
-        val viewModel = OwnerProductsViewModel()
+        val viewModel = OwnerProductsViewModel(repository = NoopOwnerProductsGateway)
         testScheduler.advanceUntilIdle()
 
         viewModel.saveManagedProductDetails()
@@ -65,10 +71,59 @@ class OwnerProductsViewModelValidationTest {
 
     @Test
     fun setCardImageFromGallery_withoutLoadedProduct_showsMissingProductError() {
-        val viewModel = OwnerProductsViewModel()
+        val viewModel = OwnerProductsViewModel(repository = NoopOwnerProductsGateway)
 
         viewModel.setCardImageFromGallery(imageId = "image-1")
 
         assertEquals("Create or load a product first", viewModel.uiState.value.uploadErrorMessage)
+    }
+}
+
+private object NoopOwnerProductsGateway : OwnerProductsGateway {
+    override suspend fun createProduct(payload: CreateProductRequestDto): Result<OwnerManagedProduct> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
+    }
+
+    override suspend fun loadProduct(productId: String): Result<OwnerManagedProduct> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
+    }
+
+    override suspend fun updateProduct(
+        productId: String,
+        payload: UpdateProductRequestDto,
+    ): Result<OwnerManagedProduct> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
+    }
+
+    override suspend fun uploadGalleryImages(
+        productId: String,
+        images: List<ProductUploadImage>,
+    ): Result<OwnerManagedProduct> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
+    }
+
+    override suspend fun uploadCardImage(
+        productId: String,
+        image: ProductUploadImage,
+    ): Result<OwnerManagedProduct> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
+    }
+
+    override suspend fun uploadCardImageFromGalleryImage(
+        productId: String,
+        image: OwnerManagedProductImage,
+    ): Result<OwnerManagedProduct> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
+    }
+
+    override suspend fun deleteGalleryImage(
+        productId: String,
+        imageId: String,
+    ): Result<OwnerManagedProduct> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
+    }
+
+    override suspend fun deleteCardImage(productId: String): Result<OwnerManagedProduct> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
     }
 }

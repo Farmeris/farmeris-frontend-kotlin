@@ -3,8 +3,9 @@ package com.farmeris.mobile.core.network
 import com.farmeris.mobile.core.session.SessionStore
 import okhttp3.Interceptor
 import okhttp3.Response
+import javax.inject.Inject
 
-class AuthHeadersInterceptor : Interceptor {
+class AuthHeadersInterceptor @Inject constructor() : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val currentSession = SessionStore.snapshot()
         val request = chain.request()

@@ -10,8 +10,9 @@ import com.farmeris.mobile.auth.model.toSession
 import com.farmeris.mobile.core.session.SessionStore
 import com.google.gson.Gson
 import retrofit2.HttpException
+import javax.inject.Inject
 
-class AuthRepository(
+class AuthRepository @Inject constructor(
     private val authApi: AuthApi,
 ) : AuthGateway {
     override

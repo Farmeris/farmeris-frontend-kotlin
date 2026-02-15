@@ -3,10 +3,10 @@ package com.farmeris.mobile.admin.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.farmeris.mobile.admin.data.AdminRepository
-import com.farmeris.mobile.core.network.ApiClient
 import com.farmeris.mobile.core.rbac.RbacPolicy
 import com.farmeris.mobile.core.rbac.UserRole
 import com.farmeris.mobile.core.session.SessionStore
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,10 +15,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
+import javax.inject.Inject
 
-class AdminViewModel : ViewModel() {
-    private val repository = AdminRepository(ApiClient.adminApi)
-
+@HiltViewModel
+class AdminViewModel @Inject constructor(
+    private val repository: AdminRepository,
+) : ViewModel() {
     private val mutableState = MutableStateFlow(AdminUiState())
     val uiState: StateFlow<AdminUiState> = mutableState.asStateFlow()
 
