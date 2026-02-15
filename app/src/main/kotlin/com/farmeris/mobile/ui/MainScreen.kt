@@ -712,7 +712,7 @@ private fun UserProfileScreen(
     onAction: (UserProfileUiAction) -> Unit,
     onOpenProfileDetail: () -> Unit,
 ) {
-    val canLoadMine = state.hasSession && !state.isLoading
+    val canLoadMine = !state.isLoading
     val searchQuery = state.sellerSearchQuery.trim()
     val filteredSellerUsers = state.sellerUsers.filter { seller ->
         searchQuery.isBlank() ||
@@ -728,15 +728,17 @@ private fun UserProfileScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.user_profile_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Button(
-            onClick = {
-                onAction(UserProfileUiAction.LoadMine)
-                onOpenProfileDetail()
-            },
-            enabled = canLoadMine,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.user_profile_load_my_button))
+        if (state.hasSession) {
+            Button(
+                onClick = {
+                    onAction(UserProfileUiAction.LoadMine)
+                    onOpenProfileDetail()
+                },
+                enabled = canLoadMine,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.user_profile_load_my_button))
+            }
         }
         OutlinedTextField(
             value = state.sellerSearchQuery,
