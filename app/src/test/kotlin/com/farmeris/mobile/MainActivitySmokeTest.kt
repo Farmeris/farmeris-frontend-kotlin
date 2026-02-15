@@ -1,9 +1,10 @@
 package com.farmeris.mobile
 
 import android.content.Context
-import android.view.View
-import android.widget.Button
 import androidx.test.core.app.ApplicationProvider
+import androidx.lifecycle.ViewModelProvider
+import com.farmeris.mobile.navigation.MainDestination
+import com.farmeris.mobile.navigation.MainMenuViewModel
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -32,21 +33,20 @@ class MainActivitySmokeTest {
     fun launch_startsInAuthSection() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         shadowOf(activity.mainLooper).idle()
+        val menuViewModel = ViewModelProvider(activity)[MainMenuViewModel::class.java]
 
-        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.authSection).visibility)
-        assertEquals(View.GONE, activity.findViewById<View>(R.id.productsSection).visibility)
-        assertEquals(View.GONE, activity.findViewById<View>(R.id.userProfileSection).visibility)
+        assertEquals(MainDestination.AUTH, menuViewModel.destination.value)
     }
 
     @Test
-    fun productsMenuClick_opensProductsSection() {
+    fun openProducts_changesDestination() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         shadowOf(activity.mainLooper).idle()
+        val menuViewModel = ViewModelProvider(activity)[MainMenuViewModel::class.java]
 
-        activity.findViewById<Button>(R.id.menuProductsButton).performClick()
+        menuViewModel.openProducts()
         shadowOf(activity.mainLooper).idle()
 
-        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.productsSection).visibility)
-        assertEquals(View.GONE, activity.findViewById<View>(R.id.authSection).visibility)
+        assertEquals(MainDestination.PRODUCTS, menuViewModel.destination.value)
     }
 }

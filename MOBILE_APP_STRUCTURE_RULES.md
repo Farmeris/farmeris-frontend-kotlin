@@ -178,3 +178,8 @@ Wiring files must not become implementation containers.
 - Logic handlers (for example `login`, `loadUsers`, `saveProfile`) must be `private`; they are never called directly by UI/wiring code.
 - One-shot operations (navigation, snackbars/toasts, haptics, external intents) must be modeled as `UiEffect`, not stored in persistent `UiState`.
 - `UiEffect` streams must be non-replaying and buffered to avoid dropped/blocked emissions during lifecycle collector churn.
+
+## 19. Compose-First UI Rule
+- New Android UI must be built with Jetpack Compose (`setContent`, composables, state hoisting); avoid adding new XML layouts, adapters, or `findViewById`-driven screen code.
+- Recycler/list UI must use Compose lazy components (`LazyColumn`, `LazyRow`) instead of `RecyclerView` for new development.
+- XML is allowed only for platform-bound views that are not practical to migrate immediately (for example, a dedicated `WebView` OAuth activity).

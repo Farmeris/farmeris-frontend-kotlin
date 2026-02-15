@@ -2,35 +2,36 @@ package com.farmeris.mobile
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import com.farmeris.mobile.admin.ui.AdminSectionUi
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.farmeris.mobile.admin.ui.AdminUiAction
-import com.farmeris.mobile.admin.ui.AdminUsersAdapter
+import com.farmeris.mobile.admin.ui.AdminUiEffect
 import com.farmeris.mobile.admin.ui.AdminViewModel
+import com.farmeris.mobile.auth.ui.AuthUiEffect
 import com.farmeris.mobile.auth.oauth.GoogleOAuthActivity
-import com.farmeris.mobile.auth.ui.AuthSectionUi
 import com.farmeris.mobile.auth.ui.AuthViewModel
+import com.farmeris.mobile.core.rbac.RbacPolicy
 import com.farmeris.mobile.navigation.MainMenuViewModel
-import com.farmeris.mobile.navigation.MainNavigationUi
-import com.farmeris.mobile.orchestration.MainActionBinder
-import com.farmeris.mobile.orchestration.MainStateCollector
 import com.farmeris.mobile.products.navigation.ProductFlowCoordinator
 import com.farmeris.mobile.products.navigation.ProductFlowMenuPort
 import com.farmeris.mobile.products.navigation.ProductFlowOwnerPort
 import com.farmeris.mobile.products.navigation.ProductFlowViewerPort
-import com.farmeris.mobile.products.owner.ui.OwnerProductImagesAdapter
+import com.farmeris.mobile.products.owner.ui.OwnerProductsUiEffect
 import com.farmeris.mobile.products.owner.ui.OwnerProductsUiAction
 import com.farmeris.mobile.products.owner.ui.OwnerProductsViewModel
-import com.farmeris.mobile.products.ui.ProductsSectionUi
 import com.farmeris.mobile.products.upload.ProductImageUriReader
-import com.farmeris.mobile.products.viewer.ui.ViewerProductsAdapter
 import com.farmeris.mobile.products.viewer.ui.ViewerProductsUiAction
 import com.farmeris.mobile.products.viewer.ui.ViewerProductsViewModel
-import com.farmeris.mobile.userprofile.ui.UserProfileSectionUi
+import com.farmeris.mobile.ui.MainScreen
+import com.farmeris.mobile.userprofile.ui.UserProfileUiEffect
 import com.farmeris.mobile.userprofile.ui.UserProfileViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -43,15 +44,6 @@ class MainActivity : AppCompatActivity() {
     private val adminViewModel: AdminViewModel by viewModels()
     private val mainMenuViewModel: MainMenuViewModel by viewModels()
 
-    private lateinit var navigationUi: MainNavigationUi
-
-    private lateinit var authUi: AuthSectionUi
-
-    private lateinit var productsUi: ProductsSectionUi
-
-    private lateinit var userProfileUi: UserProfileSectionUi
-
-    private lateinit var adminUi: AdminSectionUi
     private val productFlowViewerPort: ProductFlowViewerPort = object : ProductFlowViewerPort {
         override fun loadAllProducts() {
             viewerProductsViewModel.onAction(ViewerProductsUiAction.LoadAllProducts)
@@ -101,65 +93,6 @@ class MainActivity : AppCompatActivity() {
             showNotice = ::showNotice,
         )
     }
-    private val mainStateCollector: MainStateCollector by lazy {
-        MainStateCollector(
-            activity = this,
-            mainMenuViewModel = mainMenuViewModel,
-            navigationUi = navigationUi,
-            authViewModel = authViewModel,
-            authUi = authUi,
-            viewerProductsViewModel = viewerProductsViewModel,
-            ownerProductsViewModel = ownerProductsViewModel,
-            productsUi = productsUi,
-            productFlowCoordinator = productFlowCoordinator,
-            userProfileViewModel = userProfileViewModel,
-            userProfileUi = userProfileUi,
-            adminViewModel = adminViewModel,
-            adminUi = adminUi,
-            adminUsersAdapter = adminUsersAdapter,
-            onOpenGoogleOAuth = ::openGoogleOAuthScreen,
-            showNotice = ::showNotice,
-        )
-    }
-    private val mainActionBinder: MainActionBinder by lazy {
-        MainActionBinder(
-            activity = this,
-            navigationUi = navigationUi,
-            mainMenuViewModel = mainMenuViewModel,
-            authUi = authUi,
-            authViewModel = authViewModel,
-            productsUi = productsUi,
-            productFlowCoordinator = productFlowCoordinator,
-            ownerProductsViewModel = ownerProductsViewModel,
-            userProfileUi = userProfileUi,
-            userProfileViewModel = userProfileViewModel,
-            adminUi = adminUi,
-            adminViewModel = adminViewModel,
-            onUploadGallery = { galleryImagesPickerLauncher.launch("image/*") },
-            onUploadCard = { cardImagePickerLauncher.launch("image/*") },
-        )
-    }
-    private val manageGalleryImagesAdapter = OwnerProductImagesAdapter(
-        onDeleteClicked = { image ->
-            ownerProductsViewModel.onAction(OwnerProductsUiAction.DeleteGalleryImage(image.id))
-        },
-        onSetAsCardClicked = { image ->
-            ownerProductsViewModel.onAction(OwnerProductsUiAction.SetCardImageFromGallery(image.id))
-        },
-    )
-    private val manageCardImagesAdapter = OwnerProductImagesAdapter(
-        onDeleteClicked = {
-            ownerProductsViewModel.onAction(OwnerProductsUiAction.DeleteCardImage)
-        },
-    )
-
-    private val productsAdapter = ViewerProductsAdapter { product ->
-        productFlowCoordinator.onProductSelected(product.id)
-    }
-
-    private val adminUsersAdapter = AdminUsersAdapter { item ->
-        adminViewModel.onAction(AdminUiAction.PromoteBuyerToSeller(item.id))
-    }
 
     private val googleOauthLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -201,42 +134,104 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        setContent {
+            val destination by mainMenuViewModel.destination.collectAsStateWithLifecycle()
+            val authState by authViewModel.uiState.collectAsStateWithLifecycle()
+            val viewerState by viewerProductsViewModel.uiState.collectAsStateWithLifecycle()
+            val ownerState by ownerProductsViewModel.uiState.collectAsStateWithLifecycle()
+            val userProfileState by userProfileViewModel.uiState.collectAsStateWithLifecycle()
+            val adminState by adminViewModel.uiState.collectAsStateWithLifecycle()
 
-        setupViews()
-        setupLists()
-        mainActionBinder.bindAll()
-        mainStateCollector.start()
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                val destination = mainMenuViewModel.destination.value
-                if (productFlowCoordinator.handleBackPressed(destination)) {
-                    return
-                }
-                isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
-                isEnabled = true
+            val canAccessAdmin = RbacPolicy.canAccessAdmin(authState.session?.role)
+
+            LaunchedEffect(canAccessAdmin) {
+                mainMenuViewModel.setAdminAccess(canAccessAdmin)
             }
-        })
-    }
 
-    private fun setupViews() {
-        navigationUi = MainNavigationUi(this)
-        authUi = AuthSectionUi(this)
-        productsUi = ProductsSectionUi(this)
-        userProfileUi = UserProfileSectionUi(this)
-        adminUi = AdminSectionUi(this)
-    }
+            LaunchedEffect(Unit) {
+                authViewModel.effects.collect { effect ->
+                    when (effect) {
+                        AuthUiEffect.OpenGoogleOAuth -> openGoogleOAuthScreen()
+                        is AuthUiEffect.ShowMessage -> showNotice(effect.message)
+                    }
+                }
+            }
 
-    private fun setupLists() {
-        productsUi.setupLists(
-            productsAdapter = productsAdapter,
-            manageGalleryImagesAdapter = manageGalleryImagesAdapter,
-            manageCardImagesAdapter = manageCardImagesAdapter,
-        )
+            LaunchedEffect(Unit) {
+                ownerProductsViewModel.effects.collect { effect ->
+                    when (effect) {
+                        is OwnerProductsUiEffect.OpenProductManage -> {
+                            productFlowCoordinator.onOwnerOpenProductManage(effect.productId)
+                        }
+                        is OwnerProductsUiEffect.ShowMessage -> showNotice(effect.message)
+                    }
+                }
+            }
 
-        adminUi.setupList()
-        adminUi.bindListAdapter(adminUsersAdapter)
+            LaunchedEffect(Unit) {
+                userProfileViewModel.effects.collect { effect ->
+                    when (effect) {
+                        is UserProfileUiEffect.ShowMessage -> showNotice(effect.message)
+                    }
+                }
+            }
+
+            LaunchedEffect(Unit) {
+                adminViewModel.effects.collect { effect ->
+                    when (effect) {
+                        is AdminUiEffect.ShowMessage -> showNotice(effect.message)
+                    }
+                }
+            }
+
+            BackHandler {
+                if (!productFlowCoordinator.handleBackPressed(destination)) {
+                    finish()
+                }
+            }
+
+            MainScreen(
+                destination = destination,
+                canAccessAdmin = canAccessAdmin,
+                authState = authState,
+                viewerState = viewerState,
+                ownerState = ownerState,
+                userProfileState = userProfileState,
+                adminState = adminState,
+                productDetailBackLabel = productFlowCoordinator.resolveProductDetailBackLabel(
+                    backToManageText = stringResource(R.string.product_detail_back_to_manage_button),
+                    backToProductsText = stringResource(R.string.product_detail_back_button),
+                ),
+                onOpenAuth = { mainMenuViewModel.openAuth() },
+                onOpenProducts = { productFlowCoordinator.onProductsMenuOpened() },
+                onOpenUserProfile = { mainMenuViewModel.openUserProfile() },
+                onOpenAdmin = { mainMenuViewModel.openAdmin() },
+                onAuthAction = { action -> authViewModel.onAction(action) },
+                onLoadAllProducts = { productFlowCoordinator.onLoadAllProducts() },
+                onOpenProductCreate = { mainMenuViewModel.openProductCreate() },
+                onOpenMyProductsManage = {
+                    productFlowCoordinator.onOpenMyProductsManage(
+                        loginRequiredMessage = getString(R.string.auth_login_required),
+                    )
+                },
+                onProductSelected = { productId ->
+                    productFlowCoordinator.onProductSelected(productId)
+                },
+                onCreateBack = { productFlowCoordinator.onCreateBack() },
+                onManagePreview = {
+                    productFlowCoordinator.onManagePreview(
+                        productRequiredMessage = getString(R.string.products_manage_open_product_first),
+                    )
+                },
+                onManageBack = { productFlowCoordinator.onManageBack() },
+                onUploadGallery = { galleryImagesPickerLauncher.launch("image/*") },
+                onUploadCard = { cardImagePickerLauncher.launch("image/*") },
+                onDetailBack = { productFlowCoordinator.onDetailBack() },
+                onOwnerAction = { action -> ownerProductsViewModel.onAction(action) },
+                onUserProfileAction = { action -> userProfileViewModel.onAction(action) },
+                onAdminAction = { action -> adminViewModel.onAction(action) },
+            )
+        }
     }
 
     private fun openGoogleOAuthScreen() {
