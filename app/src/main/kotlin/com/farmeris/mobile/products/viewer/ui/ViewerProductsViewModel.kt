@@ -3,6 +3,7 @@ package com.farmeris.mobile.products.viewer.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.farmeris.mobile.core.network.ApiClient
+import com.farmeris.mobile.products.viewer.data.ViewerProductsGateway
 import com.farmeris.mobile.products.viewer.data.ViewerProductsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,8 +11,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class ViewerProductsViewModel : ViewModel() {
-    private val repository = ViewerProductsRepository(ApiClient.viewerProductsApi)
+class ViewerProductsViewModel(
+    private val repository: ViewerProductsGateway = ViewerProductsRepository(ApiClient.viewerProductsApi),
+) : ViewModel() {
 
     private val mutableUiState = MutableStateFlow(ViewerProductsUiState())
     val uiState: StateFlow<ViewerProductsUiState> = mutableUiState.asStateFlow()

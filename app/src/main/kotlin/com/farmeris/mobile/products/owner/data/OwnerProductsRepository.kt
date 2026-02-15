@@ -22,9 +22,10 @@ import java.net.URLConnection
 
 class OwnerProductsRepository(
     private val api: OwnerProductsApi,
-) {
+) : OwnerProductsGateway {
     private val downloadClient = OkHttpClient()
 
+    override
     suspend fun createProduct(payload: CreateProductRequestDto): Result<OwnerManagedProduct> {
         return runCatching {
             api.createProduct(payload).toOwnerManagedProduct()
@@ -33,6 +34,7 @@ class OwnerProductsRepository(
         }
     }
 
+    override
     suspend fun loadProduct(productId: String): Result<OwnerManagedProduct> {
         return runCatching {
             api.getProduct(productId).toOwnerManagedProduct()
@@ -41,6 +43,7 @@ class OwnerProductsRepository(
         }
     }
 
+    override
     suspend fun updateProduct(
         productId: String,
         payload: UpdateProductRequestDto,
@@ -52,6 +55,7 @@ class OwnerProductsRepository(
         }
     }
 
+    override
     suspend fun uploadGalleryImages(
         productId: String,
         images: List<ProductUploadImage>,
@@ -70,6 +74,7 @@ class OwnerProductsRepository(
         }
     }
 
+    override
     suspend fun uploadCardImage(
         productId: String,
         image: ProductUploadImage,
@@ -82,6 +87,7 @@ class OwnerProductsRepository(
         }
     }
 
+    override
     suspend fun uploadCardImageFromGalleryImage(
         productId: String,
         image: OwnerManagedProductImage,
@@ -100,6 +106,7 @@ class OwnerProductsRepository(
         }
     }
 
+    override
     suspend fun deleteGalleryImage(
         productId: String,
         imageId: String,
@@ -111,6 +118,7 @@ class OwnerProductsRepository(
         }
     }
 
+    override
     suspend fun deleteCardImage(productId: String): Result<OwnerManagedProduct> {
         return runCatching {
             api.deleteCardImage(productId).toOwnerManagedProduct()

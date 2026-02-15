@@ -1,0 +1,159 @@
+package com.farmeris.mobile.products.navigation
+
+import com.farmeris.mobile.navigation.MainDestination
+
+interface ProductFlowViewerPort {
+    fun loadAllProducts()
+    fun loadProductsBySeller(sellerId: String)
+    fun openProductDetail(productId: String)
+    fun clearProductDetail()
+}
+
+interface ProductFlowOwnerPort {
+    fun loadManagedProduct(productId: String)
+    fun lastManagedProductId(): String?
+}
+
+interface ProductFlowMenuPort {
+    fun openProducts()
+    fun openProductManage()
+    fun openProductDetail()
+}
+
+class ProductFlowCoordinator(
+    private val viewerPort: ProductFlowViewerPort,
+    private val ownerPort: ProductFlowOwnerPort,
+    private val menuPort: ProductFlowMenuPort,
+    private val currentUserIdProvider: () -> String?,
+    private val showNotice: (String) -> Unit,
+) {
+    private enum class ProductListMode {
+        BROWSE_ALL,
+        MANAGE_OWNED,
+    }
+
+    private enum class ProductDetailOrigin {
+        PRODUCTS,
+        MANAGE,
+    }
+
+    private var productListMode: ProductListMode = ProductListMode.BROWSE_ALL
+    private var productDetailOrigin: ProductDetailOrigin = ProductDetailOrigin.PRODUCTS
+
+    fun onProductsMenuOpened() {
+        menuPort.openProducts()
+        productListMode = ProductListMode.BROWSE_ALL
+        reloadProductListForCurrentMode()
+    }
+
+    fun onLoadAllProducts() {
+        productListMode = ProductListMode.BROWSE_ALL
+        reloadProductListForCurrentMode()
+    }
+
+    fun onOpenMyProductsManage(loginRequiredMessage: String) {
+        val sellerId = currentUserIdProvider()
+        if (sellerId.isNullOrBlank()) {
+            showNotice(loginRequiredMessage)
+            return
+        }
+
+        productListMode = ProductListMode.MANAGE_OWNED
+        viewerPort.loadProductsBySeller(sellerId)
+    }
+
+    fun onProductSelected(productId: String) {
+        if (productListMode == ProductListMode.MANAGE_OWNED) {
+            ownerPort.loadManagedProduct(productId)
+            menuPort.openProductManage()
+            return
+        }
+
+        productDetailOrigin = ProductDetailOrigin.PRODUCTS
+        viewerPort.openProductDetail(productId)
+        menuPort.openProductDetail()
+    }
+
+    fun onCreateBack() {
+        menuPort.openProducts()
+        viewerPort.loadAllProducts()
+    }
+
+    fun onManagePreview(productRequiredMessage: String) {
+        val productId = ownerPort.lastManagedProductId()
+        if (productId.isNullOrBlank()) {
+            showNotice(productRequiredMessage)
+            return
+        }
+
+        productDetailOrigin = ProductDetailOrigin.MANAGE
+        viewerPort.openProductDetail(productId)
+        menuPort.openProductDetail()
+    }
+
+    fun onManageBack() {
+        menuPort.openProducts()
+        reloadProductListForCurrentMode()
+    }
+
+    fun onDetailBack() {
+        viewerPort.clearProductDetail()
+        if (productDetailOrigin == ProductDetailOrigin.MANAGE) {
+            menuPort.openProductManage()
+        } else {
+            menuPort.openProducts()
+        }
+    }
+
+    fun onOwnerOpenProductManage(productId: String) {
+        ownerPort.loadManagedProduct(productId)
+        menuPort.openProductManage()
+    }
+
+    fun resolveProductDetailBackLabel(
+        backToManageText: String,
+        backToProductsText: String,
+    ): String {
+        return if (productDetailOrigin == ProductDetailOrigin.MANAGE) {
+            backToManageText
+        } else {
+            backToProductsText
+        }
+    }
+
+    fun handleBackPressed(destination: MainDestination): Boolean {
+        return when (destination) {
+            MainDestination.PRODUCT_DETAIL -> {
+                onDetailBack()
+                true
+            }
+
+            MainDestination.PRODUCT_CREATE,
+            MainDestination.PRODUCT_MANAGE,
+            -> {
+                menuPort.openProducts()
+                true
+            }
+
+            else -> false
+        }
+    }
+
+    private fun reloadProductListForCurrentMode() {
+        when (productListMode) {
+            ProductListMode.BROWSE_ALL -> {
+                viewerPort.loadAllProducts()
+            }
+
+            ProductListMode.MANAGE_OWNED -> {
+                val sellerId = currentUserIdProvider()
+                if (sellerId.isNullOrBlank()) {
+                    productListMode = ProductListMode.BROWSE_ALL
+                    viewerPort.loadAllProducts()
+                } else {
+                    viewerPort.loadProductsBySeller(sellerId)
+                }
+            }
+        }
+    }
+}

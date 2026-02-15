@@ -10,6 +10,7 @@ import com.farmeris.mobile.products.model.CreateProductRequestDto
 import com.farmeris.mobile.products.model.CreateProductTagRequestDto
 import com.farmeris.mobile.products.model.ProductUploadImage
 import com.farmeris.mobile.products.model.UpdateProductRequestDto
+import com.farmeris.mobile.products.owner.data.OwnerProductsGateway
 import com.farmeris.mobile.products.owner.data.OwnerProductsRepository
 import com.farmeris.mobile.products.owner.model.OwnerManagedProduct
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -21,8 +22,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
-class OwnerProductsViewModel : ViewModel() {
-    private val repository = OwnerProductsRepository(ApiClient.ownerProductsApi)
+class OwnerProductsViewModel(
+    private val repository: OwnerProductsGateway = OwnerProductsRepository(ApiClient.ownerProductsApi),
+) : ViewModel() {
 
     private val mutableUiState = MutableStateFlow(OwnerProductsUiState())
     val uiState: StateFlow<OwnerProductsUiState> = mutableUiState.asStateFlow()

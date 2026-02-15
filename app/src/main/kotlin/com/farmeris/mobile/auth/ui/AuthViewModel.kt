@@ -1,5 +1,6 @@
 package com.farmeris.mobile.auth.ui
 
+import com.farmeris.mobile.auth.data.AuthGateway
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.farmeris.mobile.auth.data.AuthRepository
@@ -13,8 +14,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class AuthViewModel : ViewModel() {
-    private val repository = AuthRepository(ApiClient.authApi)
+class AuthViewModel(
+    private val repository: AuthGateway = AuthRepository(ApiClient.authApi),
+) : ViewModel() {
 
     private val mutableUiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = mutableUiState.asStateFlow()

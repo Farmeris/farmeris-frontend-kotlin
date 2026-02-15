@@ -22,6 +22,7 @@
     <string name="auth_register_password_confirmation_label">Confirm password</string>
     <string name="auth_register_button">Register</string>
     <string name="auth_session_none">No active session</string>
+    <string name="auth_login_required">Login required</string>
     <string name="auth_oauth_success">Google sign-in successful</string>
     <string name="auth_oauth_cancelled">Google sign-in cancelled</string>
     <string name="oauth_title">Google Sign-In</string>
@@ -58,6 +59,7 @@
     <string name="products_manage_no_gallery_images">No gallery images yet</string>
     <string name="products_manage_no_card_images">No card image yet</string>
     <string name="products_created_product_none">Create or load a product first</string>
+    <string name="products_manage_open_product_first">Create or load a product first</string>
     <string name="products_created_product_format">Created product ID: %1$s</string>
     <string name="products_upload_gallery_button">Upload Gallery</string>
     <string name="products_upload_card_button">Upload Card Image</string>

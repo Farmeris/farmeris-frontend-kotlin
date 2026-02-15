@@ -1,0 +1,159 @@
+package com.farmeris.mobile.orchestration
+
+import androidx.appcompat.app.AppCompatActivity
+import com.farmeris.mobile.R
+import com.farmeris.mobile.admin.ui.AdminSectionUi
+import com.farmeris.mobile.admin.ui.AdminViewModel
+import com.farmeris.mobile.auth.ui.AuthLoginForm
+import com.farmeris.mobile.auth.ui.AuthRegisterForm
+import com.farmeris.mobile.auth.ui.AuthSectionUi
+import com.farmeris.mobile.auth.ui.AuthViewModel
+import com.farmeris.mobile.navigation.MainMenuViewModel
+import com.farmeris.mobile.navigation.MainNavigationUi
+import com.farmeris.mobile.products.navigation.ProductFlowCoordinator
+import com.farmeris.mobile.products.owner.ui.OwnerProductsViewModel
+import com.farmeris.mobile.products.ui.CreateProductForm
+import com.farmeris.mobile.products.ui.ProductsSectionUi
+import com.farmeris.mobile.userprofile.ui.UserProfileFormValues
+import com.farmeris.mobile.userprofile.ui.UserProfileSectionUi
+import com.farmeris.mobile.userprofile.ui.UserProfileViewModel
+
+class MainActionBinder(
+    private val activity: AppCompatActivity,
+    private val navigationUi: MainNavigationUi,
+    private val mainMenuViewModel: MainMenuViewModel,
+    private val authUi: AuthSectionUi,
+    private val authViewModel: AuthViewModel,
+    private val productsUi: ProductsSectionUi,
+    private val productFlowCoordinator: ProductFlowCoordinator,
+    private val ownerProductsViewModel: OwnerProductsViewModel,
+    private val userProfileUi: UserProfileSectionUi,
+    private val userProfileViewModel: UserProfileViewModel,
+    private val adminUi: AdminSectionUi,
+    private val adminViewModel: AdminViewModel,
+    private val onUploadGallery: () -> Unit,
+    private val onUploadCard: () -> Unit,
+) {
+    fun bindAll() {
+        bindNavigationActions()
+        bindAuthActions()
+        bindProductsActions()
+        bindUserProfileActions()
+        bindAdminActions()
+    }
+
+    private fun bindNavigationActions() {
+        navigationUi.bindMenuActions(
+            onOpenAuth = { mainMenuViewModel.openAuth() },
+            onOpenProducts = { productFlowCoordinator.onProductsMenuOpened() },
+            onOpenUserProfile = { mainMenuViewModel.openUserProfile() },
+            onOpenAdmin = { mainMenuViewModel.openAdmin() },
+        )
+    }
+
+    private fun bindAuthActions() {
+        authUi.bindActions(
+            onSwitchLoginMode = { authViewModel.switchToLoginMode() },
+            onSwitchRegisterMode = { authViewModel.switchToRegisterMode() },
+            onStartGoogleOAuth = { authViewModel.startGoogleOAuth() },
+            onLogin = { form: AuthLoginForm ->
+                authViewModel.onLoginInputChanged(form.login)
+                authViewModel.onLoginPasswordInputChanged(form.password)
+                authViewModel.login()
+            },
+            onRegister = { form: AuthRegisterForm ->
+                authViewModel.onRegisterUsernameChanged(form.username)
+                authViewModel.onRegisterEmailChanged(form.email)
+                authViewModel.onRegisterPasswordChanged(form.password)
+                authViewModel.onRegisterPasswordConfirmationChanged(form.passwordConfirmation)
+                authViewModel.register()
+            },
+            onRefreshCsrf = { authViewModel.refreshCsrfToken() },
+            onLogout = { authViewModel.logout() },
+        )
+    }
+
+    private fun bindProductsActions() {
+        productsUi.bindActions(
+            onLoadAllProducts = { productFlowCoordinator.onLoadAllProducts() },
+            onOpenProductCreate = { mainMenuViewModel.openProductCreate() },
+            onOpenMyProductsManage = {
+                productFlowCoordinator.onOpenMyProductsManage(
+                    loginRequiredMessage = activity.getString(R.string.auth_login_required),
+                )
+            },
+            onCreateProduct = { form: CreateProductForm ->
+                ownerProductsViewModel.createProduct(
+                    titleInput = form.title,
+                    descriptionInput = form.description,
+                    descriptionShortInput = form.descriptionShort,
+                    tagNameInput = form.tagName,
+                    tagPriceInput = form.tagPrice,
+                )
+            },
+            onCreateTitleChanged = { value -> ownerProductsViewModel.onCreateTitleChanged(value) },
+            onCreateDescriptionChanged = { value -> ownerProductsViewModel.onCreateDescriptionChanged(value) },
+            onCreateDescriptionShortChanged = { value ->
+                ownerProductsViewModel.onCreateDescriptionShortChanged(value)
+            },
+            onCreateTagNameChanged = { value -> ownerProductsViewModel.onCreateTagNameChanged(value) },
+            onCreateTagPriceChanged = { value -> ownerProductsViewModel.onCreateTagPriceChanged(value) },
+            onCreateBack = { productFlowCoordinator.onCreateBack() },
+            onManageTitleChanged = { value -> ownerProductsViewModel.onManageTitleChanged(value) },
+            onManageDescriptionChanged = { value -> ownerProductsViewModel.onManageDescriptionChanged(value) },
+            onManageDescriptionShortChanged = { value ->
+                ownerProductsViewModel.onManageDescriptionShortChanged(value)
+            },
+            onManageSave = { ownerProductsViewModel.saveManagedProductDetails() },
+            onManagePreview = {
+                productFlowCoordinator.onManagePreview(
+                    productRequiredMessage = activity.getString(
+                        R.string.products_manage_open_product_first,
+                    ),
+                )
+            },
+            onManageBack = { productFlowCoordinator.onManageBack() },
+            onUploadGallery = onUploadGallery,
+            onUploadCard = onUploadCard,
+            onDetailBack = { productFlowCoordinator.onDetailBack() },
+        )
+    }
+
+    private fun bindUserProfileActions() {
+        userProfileUi.bindActions(
+            onLoadById = { lookupUserId ->
+                userProfileViewModel.onLookupUserIdChanged(lookupUserId)
+                userProfileViewModel.loadByLookupUserId()
+            },
+            onLoadMine = { userProfileViewModel.loadMine() },
+            onSave = {
+                syncUserProfileFormInputs()
+                userProfileViewModel.saveMine()
+            },
+            onUpdate = {
+                syncUserProfileFormInputs()
+                userProfileViewModel.updateMine()
+            },
+            onDelete = { userProfileViewModel.deleteMine() },
+        )
+    }
+
+    private fun bindAdminActions() {
+        adminUi.bindLoadUsers { adminViewModel.loadUsers() }
+    }
+
+    private fun syncUserProfileFormInputs() {
+        val values: UserProfileFormValues = userProfileUi.currentFormValues()
+
+        userProfileViewModel.onNameChanged(values.name)
+        userProfileViewModel.onOwnerChanged(values.owner)
+        userProfileViewModel.onContactChanged(values.contact)
+        userProfileViewModel.onAddressChanged(values.address)
+        userProfileViewModel.onBusinessRegistrationNumberChanged(
+            values.businessRegistrationNumber,
+        )
+        userProfileViewModel.onTaxIdChanged(values.taxId)
+        userProfileViewModel.onVatNumberChanged(values.vatNumber)
+        userProfileViewModel.onLegalAddressChanged(values.legalAddress)
+    }
+}

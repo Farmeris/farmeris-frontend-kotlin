@@ -13,7 +13,8 @@ import retrofit2.HttpException
 
 class AuthRepository(
     private val authApi: AuthApi,
-) {
+) : AuthGateway {
+    override
     suspend fun login(login: String, password: String): Result<AuthSession> {
         return runCatching {
             val response = authApi.login(
@@ -36,6 +37,7 @@ class AuthRepository(
         }
     }
 
+    override
     suspend fun register(
         username: String,
         email: String,
@@ -65,6 +67,7 @@ class AuthRepository(
         }
     }
 
+    override
     suspend fun refreshCsrfToken(): Result<AuthSession> {
         return runCatching {
             val currentSession = SessionStore.snapshot()
@@ -84,6 +87,7 @@ class AuthRepository(
         }
     }
 
+    override
     suspend fun logout(): Result<Unit> {
         return runCatching {
             authApi.logout()

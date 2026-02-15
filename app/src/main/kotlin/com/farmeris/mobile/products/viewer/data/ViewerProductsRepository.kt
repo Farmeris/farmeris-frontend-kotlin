@@ -13,7 +13,8 @@ import retrofit2.HttpException
 
 class ViewerProductsRepository(
     private val api: ViewerProductsApi,
-) {
+) : ViewerProductsGateway {
+    override
     suspend fun listAllProducts(): Result<List<ProductListItem>> {
         return runCatching {
             val users = api.listAllUsersPublic()
@@ -41,12 +42,14 @@ class ViewerProductsRepository(
         }
     }
 
+    override
     suspend fun getDetail(productId: String): Result<ProductDetail> {
         return runCatching {
             api.getProduct(productId).toDetail()
         }
     }
 
+    override
     suspend fun listBySeller(userId: String): Result<List<ProductListItem>> {
         return runCatching {
             try {
