@@ -79,6 +79,7 @@ fun MainScreen(
     onUploadCard: () -> Unit,
     onDetailBack: () -> Unit,
     onOpenSellerProducts: (String) -> Unit,
+    onOpenOwnedProductManage: (String) -> Unit,
     onOpenUserProfileDetail: () -> Unit,
     onUserProfileDetailBack: () -> Unit,
     onOwnerAction: (OwnerProductsUiAction) -> Unit,
@@ -179,6 +180,7 @@ fun MainScreen(
             MainDestination.USER_PROFILE_DETAIL -> UserProfileDetailScreen(
                 state = userProfileState,
                 onOpenSellerProducts = onOpenSellerProducts,
+                onOpenOwnedProductManage = onOpenOwnedProductManage,
                 onOpenMyProductsManage = onOpenMyProductsManage,
                 onAction = onUserProfileAction,
                 onBack = onUserProfileDetailBack,
@@ -792,6 +794,7 @@ private fun UserProfileScreen(
 private fun UserProfileDetailScreen(
     state: UserProfileUiState,
     onOpenSellerProducts: (String) -> Unit,
+    onOpenOwnedProductManage: (String) -> Unit,
     onOpenMyProductsManage: () -> Unit,
     onAction: (UserProfileUiAction) -> Unit,
     onBack: () -> Unit,
@@ -799,8 +802,9 @@ private fun UserProfileDetailScreen(
     val selectedSeller = state.selectedSeller
     val loadedProfile = state.loadedProfile
     val selectedSellerUserId = loadedProfile?.userId ?: selectedSeller?.userId
-    val isOwnerOfLoadedProfile = loadedProfile != null && state.sessionUserId == loadedProfile.userId
-    val canEditProfile = isOwnerOfLoadedProfile && !state.isLoading
+    val isViewingOwnProfile = selectedSellerUserId != null && selectedSellerUserId == state.sessionUserId
+    val isOwnerOfLoadedProfile = loadedProfile != null && isViewingOwnProfile
+    val canEditProfile = isViewingOwnProfile && !state.isLoading
 
     Column(
         modifier = Modifier
@@ -838,10 +842,12 @@ private fun UserProfileDetailScreen(
             style = MaterialTheme.typography.bodySmall,
         )
         if (loadedProfile == null) {
-            Text(
-                text = stringResource(R.string.user_profile_profile_unavailable),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            if (!isViewingOwnProfile) {
+                Text(
+                    text = stringResource(R.string.user_profile_profile_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         } else {
             UserProfileFieldText(
                 label = stringResource(R.string.user_profile_name_label),
@@ -896,7 +902,13 @@ private fun UserProfileDetailScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onOpenSellerProducts(selectedSellerUserId) }
+                        .clickable {
+                            if (isViewingOwnProfile) {
+                                onOpenOwnedProductManage(product.id)
+                            } else {
+                                onOpenSellerProducts(selectedSellerUserId)
+                            }
+                        }
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -908,7 +920,7 @@ private fun UserProfileDetailScreen(
             }
         }
 
-        if (isOwnerOfLoadedProfile && !state.isEditMode) {
+        if (isViewingOwnProfile && !state.isEditMode) {
             Button(
                 onClick = onOpenMyProductsManage,
                 enabled = canEditProfile,
@@ -925,7 +937,7 @@ private fun UserProfileDetailScreen(
             }
         }
 
-        if (isOwnerOfLoadedProfile && state.isEditMode) {
+        if (isViewingOwnProfile && state.isEditMode) {
             Text(
                 text = stringResource(R.string.user_profile_edit_section_title),
                 style = MaterialTheme.typography.titleSmall,
@@ -980,23 +992,33 @@ private fun UserProfileDetailScreen(
                 label = { Text(stringResource(R.string.user_profile_legal_address_label)) },
             )
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            if (loadedProfile == null) {
                 Button(
                     onClick = { onAction(UserProfileUiAction.SaveMine) },
                     enabled = canEditProfile,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.user_profile_save_button))
                 }
-                Button(
-                    onClick = { onAction(UserProfileUiAction.UpdateMine) },
-                    enabled = canEditProfile,
-                    modifier = Modifier.weight(1f),
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(R.string.user_profile_update_button))
+                    Button(
+                        onClick = { onAction(UserProfileUiAction.SaveMine) },
+                        enabled = canEditProfile,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.user_profile_save_button))
+                    }
+                    Button(
+                        onClick = { onAction(UserProfileUiAction.UpdateMine) },
+                        enabled = canEditProfile,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.user_profile_update_button))
+                    }
                 }
             }
             OutlinedButton(
@@ -1006,12 +1028,14 @@ private fun UserProfileDetailScreen(
             ) {
                 Text(stringResource(R.string.user_profile_cancel_edit_button))
             }
-            OutlinedButton(
-                onClick = { onAction(UserProfileUiAction.DeleteMine) },
-                enabled = canEditProfile,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.user_profile_delete_button))
+            if (loadedProfile != null) {
+                OutlinedButton(
+                    onClick = { onAction(UserProfileUiAction.DeleteMine) },
+                    enabled = canEditProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.user_profile_delete_button))
+                }
             }
         }
     }

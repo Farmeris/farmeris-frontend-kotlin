@@ -224,6 +224,9 @@ class MainActivity : AppCompatActivity() {
                 onOpenSellerProducts = { sellerId ->
                     productFlowCoordinator.onOpenSellerProducts(sellerId)
                 },
+                onOpenOwnedProductManage = { productId ->
+                    productFlowCoordinator.onOwnerOpenProductManage(productId)
+                },
                 onOpenUserProfileDetail = { mainMenuViewModel.openUserProfileDetail() },
                 onUserProfileDetailBack = { mainMenuViewModel.openUserProfile() },
                 onOwnerAction = { action -> ownerProductsViewModel.onAction(action) },

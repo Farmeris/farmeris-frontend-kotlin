@@ -174,10 +174,33 @@ class UserProfileViewModel @Inject constructor(
 
     private fun loadMine() {
         viewModelScope.launch {
+            val sessionUserId = uiState.value.sessionUserId
+            if (sessionUserId.isNullOrBlank()) {
+                mutableUiState.update { it.copy(errorMessage = "Login required to load your profile") }
+                return@launch
+            }
+
             mutableUiState.update {
+                val selectedSeller = it.sellerUsers.firstOrNull { seller -> seller.userId == sessionUserId }
+                    ?: SellerUserListItem(
+                        userId = sessionUserId,
+                        title = sessionUserId,
+                        subtitle = "",
+                    )
                 it.copy(
                     isLoading = true,
                     errorMessage = null,
+                    loadedProfile = null,
+                    selectedSeller = selectedSeller,
+                    isEditMode = false,
+                    nameInput = "",
+                    ownerInput = "",
+                    contactInput = "",
+                    addressInput = "",
+                    businessRegistrationNumberInput = "",
+                    taxIdInput = "",
+                    vatNumberInput = "",
+                    legalAddressInput = "",
                     sellerProducts = emptyList(),
                     sellerProductsErrorMessage = null,
                     isSellerProductsLoading = true,
@@ -192,13 +215,23 @@ class UserProfileViewModel @Inject constructor(
                     loadSellerProducts(profile.userId)
                 },
                 onFailure = { error ->
-                    mutableUiState.update {
-                        it.copy(
-                            errorMessage = error.message ?: "Failed to load my profile",
-                            sellerProducts = emptyList(),
-                            sellerProductsErrorMessage = null,
-                            isSellerProductsLoading = false,
-                        )
+                    if (isNotFoundError(error)) {
+                        mutableUiState.update {
+                            it.copy(
+                                errorMessage = null,
+                                isEditMode = true,
+                            )
+                        }
+                        loadSellerProducts(sessionUserId)
+                    } else {
+                        mutableUiState.update {
+                            it.copy(
+                                errorMessage = error.message ?: "Failed to load my profile",
+                                sellerProducts = emptyList(),
+                                sellerProductsErrorMessage = null,
+                                isSellerProductsLoading = false,
+                            )
+                        }
                     }
                 },
             )
@@ -249,7 +282,17 @@ class UserProfileViewModel @Inject constructor(
     }
 
     private fun cancelEditMode() {
-        val profile = uiState.value.loadedProfile ?: return
+        val profile = uiState.value.loadedProfile
+        if (profile == null) {
+            mutableUiState.update {
+                it.copy(
+                    isEditMode = false,
+                    errorMessage = null,
+                )
+            }
+            return
+        }
+
         mutableUiState.update {
             it.copy(
                 isEditMode = false,
@@ -320,6 +363,10 @@ class UserProfileViewModel @Inject constructor(
         val current = uiState.value
         if (!canEditCurrentProfile(current)) {
             mutableUiState.update { it.copy(errorMessage = "Only profile owner can edit this profile") }
+            return
+        }
+        if (current.loadedProfile == null) {
+            mutableUiState.update { it.copy(errorMessage = "Profile does not exist yet") }
             return
         }
 
@@ -396,8 +443,14 @@ class UserProfileViewModel @Inject constructor(
     }
 
     private fun canEditCurrentProfile(state: UserProfileUiState): Boolean {
-        val profileUserId = state.loadedProfile?.userId ?: return false
         val sessionUserId = state.sessionUserId ?: return false
-        return profileUserId == sessionUserId
+        val targetUserId = state.loadedProfile?.userId ?: state.selectedSeller?.userId ?: return false
+        return targetUserId == sessionUserId
+    }
+
+    private fun isNotFoundError(error: Throwable): Boolean {
+        val message = error.message ?: return false
+        return message.contains("not found", ignoreCase = true) ||
+            message.contains("404")
     }
 }
