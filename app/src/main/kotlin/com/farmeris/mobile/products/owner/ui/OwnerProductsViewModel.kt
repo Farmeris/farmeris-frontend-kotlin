@@ -234,8 +234,8 @@ class OwnerProductsViewModel @Inject constructor(
                         )
                     }
                     setManagedProduct(product)
-                    mutableEffects.emit(OwnerProductsUiEffect.OpenProductManage(product.id))
                     mutableEffects.emit(OwnerProductsUiEffect.ShowMessage("Product created"))
+                    mutableEffects.emit(OwnerProductsUiEffect.OpenProductManage(product.id))
                 },
                 onFailure = { error ->
                     mutableUiState.update {

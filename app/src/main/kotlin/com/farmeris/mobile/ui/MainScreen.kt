@@ -146,7 +146,6 @@ fun MainScreen(
                 ownerState = ownerState,
                 onLoadAllProducts = onLoadAllProducts,
                 onOpenProductCreate = onOpenProductCreate,
-                onOpenMyProductsManage = onOpenMyProductsManage,
                 onProductSelected = onProductSelected,
             )
 
@@ -180,6 +179,7 @@ fun MainScreen(
             MainDestination.USER_PROFILE_DETAIL -> UserProfileDetailScreen(
                 state = userProfileState,
                 onOpenSellerProducts = onOpenSellerProducts,
+                onOpenMyProductsManage = onOpenMyProductsManage,
                 onAction = onUserProfileAction,
                 onBack = onUserProfileDetailBack,
             )
@@ -341,7 +341,6 @@ private fun ProductsScreen(
     ownerState: OwnerProductsUiState,
     onLoadAllProducts: () -> Unit,
     onOpenProductCreate: () -> Unit,
-    onOpenMyProductsManage: () -> Unit,
     onProductSelected: (String) -> Unit,
 ) {
     Column(
@@ -358,13 +357,6 @@ private fun ProductsScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.open_product_create_button))
-            }
-            Button(
-                onClick = onOpenMyProductsManage,
-                enabled = !ownerState.isCreateLoading,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.open_my_products_manage_button))
             }
         }
 
@@ -800,6 +792,7 @@ private fun UserProfileScreen(
 private fun UserProfileDetailScreen(
     state: UserProfileUiState,
     onOpenSellerProducts: (String) -> Unit,
+    onOpenMyProductsManage: () -> Unit,
     onAction: (UserProfileUiAction) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -916,6 +909,13 @@ private fun UserProfileDetailScreen(
         }
 
         if (isOwnerOfLoadedProfile && !state.isEditMode) {
+            Button(
+                onClick = onOpenMyProductsManage,
+                enabled = canEditProfile,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.open_my_products_manage_button))
+            }
             Button(
                 onClick = { onAction(UserProfileUiAction.EnterEditMode) },
                 enabled = canEditProfile,

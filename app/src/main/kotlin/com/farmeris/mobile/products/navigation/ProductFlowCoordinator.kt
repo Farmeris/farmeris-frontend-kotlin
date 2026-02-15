@@ -123,7 +123,12 @@ class ProductFlowCoordinator(
     }
 
     fun onOwnerOpenProductManage(productId: String) {
-        ownerPort.loadManagedProduct(productId)
+        val normalizedProductId = productId.trim()
+        if (normalizedProductId.isBlank()) {
+            return
+        }
+
+        ownerPort.loadManagedProduct(normalizedProductId)
         menuPort.openProductManage()
     }
 

@@ -186,6 +186,30 @@ class ProductFlowCoordinatorTest {
         assertEquals(listOf("openProducts", "openProductDetail"), menu.calls)
     }
 
+    @Test
+    fun ownerOpenProductManage_opensManageEvenInManageMode() {
+        val viewer = FakeViewerPort()
+        val owner = FakeOwnerPort()
+        val menu = FakeMenuPort()
+        val coordinator = ProductFlowCoordinator(
+            viewerPort = viewer,
+            ownerPort = owner,
+            menuPort = menu,
+            currentUserIdProvider = { "seller-1" },
+            showNotice = {},
+        )
+
+        coordinator.onOpenMyProductsManage(loginRequiredMessage = "ignored")
+        coordinator.onOwnerOpenProductManage("product-11")
+
+        assertEquals(
+            listOf("loadProductsBySeller:seller-1"),
+            viewer.calls,
+        )
+        assertEquals(listOf("loadManagedProduct:product-11"), owner.calls)
+        assertEquals(listOf("openProductManage"), menu.calls)
+    }
+
     private class FakeViewerPort : ProductFlowViewerPort {
         val calls = mutableListOf<String>()
 
