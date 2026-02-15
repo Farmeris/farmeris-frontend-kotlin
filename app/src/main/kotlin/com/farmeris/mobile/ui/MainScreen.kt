@@ -838,6 +838,46 @@ private fun UserProfileDetailScreen(
         ErrorText(state.errorMessage)
 
         if (!state.isEditMode) {
+            if (isViewingOwnProfile) {
+                if (canCreateProduct) {
+                    Button(
+                        onClick = onOpenProductCreate,
+                        enabled = canEditProfile,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.open_product_create_button))
+                    }
+                }
+                Button(
+                    onClick = { onAction(UserProfileUiAction.EnterEditMode) },
+                    enabled = canEditProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.user_profile_edit_button))
+                }
+                Button(
+                    onClick = {
+                        if (isManagingOwnProducts) {
+                            onAction(UserProfileUiAction.ExitManageProductsMode)
+                        } else {
+                            onAction(UserProfileUiAction.EnterManageProductsMode)
+                        }
+                    },
+                    enabled = canEditProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            if (isManagingOwnProducts) {
+                                R.string.user_profile_manage_products_view_mode_button
+                            } else {
+                                R.string.open_my_products_manage_button
+                            },
+                        ),
+                    )
+                }
+            }
+
             Text(
                 text = stringResource(R.string.user_profile_profile_section_title),
                 style = MaterialTheme.typography.titleSmall,
@@ -939,45 +979,6 @@ private fun UserProfileDetailScreen(
                             }
                         }
                     }
-                }
-            }
-            if (isViewingOwnProfile) {
-                if (canCreateProduct) {
-                    Button(
-                        onClick = onOpenProductCreate,
-                        enabled = canEditProfile,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.open_product_create_button))
-                    }
-                }
-                Button(
-                    onClick = { onAction(UserProfileUiAction.EnterEditMode) },
-                    enabled = canEditProfile,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.user_profile_edit_button))
-                }
-                Button(
-                    onClick = {
-                        if (isManagingOwnProducts) {
-                            onAction(UserProfileUiAction.ExitManageProductsMode)
-                        } else {
-                            onAction(UserProfileUiAction.EnterManageProductsMode)
-                        }
-                    },
-                    enabled = canEditProfile,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        stringResource(
-                            if (isManagingOwnProducts) {
-                                R.string.user_profile_manage_products_view_mode_button
-                            } else {
-                                R.string.open_my_products_manage_button
-                            },
-                        ),
-                    )
                 }
             }
         }
