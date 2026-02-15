@@ -19,6 +19,15 @@ class ViewerProductsViewModel @Inject constructor(
     private val mutableUiState = MutableStateFlow(ViewerProductsUiState())
     val uiState: StateFlow<ViewerProductsUiState> = mutableUiState.asStateFlow()
 
+    fun onAction(action: ViewerProductsUiAction) {
+        when (action) {
+            ViewerProductsUiAction.LoadAllProducts -> loadAllProducts()
+            is ViewerProductsUiAction.LoadProductsBySeller -> loadProductsBySeller(action.userId)
+            is ViewerProductsUiAction.OpenProductDetail -> openProductDetail(action.productId)
+            ViewerProductsUiAction.ClearProductDetail -> clearProductDetail()
+        }
+    }
+
     fun loadAllProducts() {
         viewModelScope.launch {
             mutableUiState.update {

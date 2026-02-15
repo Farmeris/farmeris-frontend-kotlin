@@ -12,6 +12,11 @@ data class AdminUiState(
     val currentRole: UserRole = UserRole.GUEST,
 )
 
-sealed interface AdminUiEvent {
-    data class ShowMessage(val message: String) : AdminUiEvent
+sealed interface AdminUiAction {
+    data object LoadUsers : AdminUiAction
+    data class PromoteBuyerToSeller(val userId: String) : AdminUiAction
+}
+
+sealed interface AdminUiEffect {
+    data class ShowMessage(val message: String) : AdminUiEffect
 }

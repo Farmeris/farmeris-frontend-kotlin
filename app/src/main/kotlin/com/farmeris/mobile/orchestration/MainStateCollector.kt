@@ -6,22 +6,22 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.farmeris.mobile.R
 import com.farmeris.mobile.admin.ui.AdminSectionUi
-import com.farmeris.mobile.admin.ui.AdminUiEvent
+import com.farmeris.mobile.admin.ui.AdminUiEffect
 import com.farmeris.mobile.admin.ui.AdminUsersAdapter
 import com.farmeris.mobile.admin.ui.AdminViewModel
 import com.farmeris.mobile.auth.ui.AuthSectionUi
-import com.farmeris.mobile.auth.ui.AuthUiEvent
+import com.farmeris.mobile.auth.ui.AuthUiEffect
 import com.farmeris.mobile.auth.ui.AuthViewModel
 import com.farmeris.mobile.core.rbac.RbacPolicy
 import com.farmeris.mobile.navigation.MainMenuViewModel
 import com.farmeris.mobile.navigation.MainNavigationUi
 import com.farmeris.mobile.products.navigation.ProductFlowCoordinator
-import com.farmeris.mobile.products.owner.ui.OwnerProductsUiEvent
+import com.farmeris.mobile.products.owner.ui.OwnerProductsUiEffect
 import com.farmeris.mobile.products.owner.ui.OwnerProductsViewModel
 import com.farmeris.mobile.products.ui.ProductsSectionUi
 import com.farmeris.mobile.products.viewer.ui.ViewerProductsViewModel
 import com.farmeris.mobile.userprofile.ui.UserProfileSectionUi
-import com.farmeris.mobile.userprofile.ui.UserProfileUiEvent
+import com.farmeris.mobile.userprofile.ui.UserProfileUiEffect
 import com.farmeris.mobile.userprofile.ui.UserProfileViewModel
 import kotlinx.coroutines.launch
 
@@ -46,14 +46,14 @@ class MainStateCollector(
     fun start() {
         collectMainMenuState()
         collectAuthUiState()
-        collectAuthEvents()
+        collectAuthEffects()
         collectViewerProductsUiState()
         collectOwnerProductsUiState()
-        collectOwnerProductsEvents()
+        collectOwnerProductsEffects()
         collectUserProfileUiState()
-        collectUserProfileEvents()
+        collectUserProfileEffects()
         collectAdminUiState()
-        collectAdminEvents()
+        collectAdminEffects()
     }
 
     private fun collectMainMenuState() {
@@ -97,17 +97,17 @@ class MainStateCollector(
         }
     }
 
-    private fun collectAuthEvents() {
+    private fun collectAuthEffects() {
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                authViewModel.events.collect { event ->
-                    when (event) {
-                        AuthUiEvent.OpenGoogleOAuth -> {
+                authViewModel.effects.collect { effect ->
+                    when (effect) {
+                        AuthUiEffect.OpenGoogleOAuth -> {
                             onOpenGoogleOAuth()
                         }
 
-                        is AuthUiEvent.ShowMessage -> {
-                            showNotice(event.message)
+                        is AuthUiEffect.ShowMessage -> {
+                            showNotice(effect.message)
                         }
                     }
                 }
@@ -151,17 +151,17 @@ class MainStateCollector(
         }
     }
 
-    private fun collectOwnerProductsEvents() {
+    private fun collectOwnerProductsEffects() {
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                ownerProductsViewModel.events.collect { event ->
-                    when (event) {
-                        is OwnerProductsUiEvent.OpenProductManage -> {
-                            productFlowCoordinator.onOwnerOpenProductManage(event.productId)
+                ownerProductsViewModel.effects.collect { effect ->
+                    when (effect) {
+                        is OwnerProductsUiEffect.OpenProductManage -> {
+                            productFlowCoordinator.onOwnerOpenProductManage(effect.productId)
                         }
 
-                        is OwnerProductsUiEvent.ShowMessage -> {
-                            showNotice(event.message)
+                        is OwnerProductsUiEffect.ShowMessage -> {
+                            showNotice(effect.message)
                         }
                     }
                 }
@@ -182,12 +182,12 @@ class MainStateCollector(
         }
     }
 
-    private fun collectUserProfileEvents() {
+    private fun collectUserProfileEffects() {
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                userProfileViewModel.events.collect { event ->
-                    when (event) {
-                        is UserProfileUiEvent.ShowMessage -> showNotice(event.message)
+                userProfileViewModel.effects.collect { effect ->
+                    when (effect) {
+                        is UserProfileUiEffect.ShowMessage -> showNotice(effect.message)
                     }
                 }
             }
@@ -208,12 +208,12 @@ class MainStateCollector(
         }
     }
 
-    private fun collectAdminEvents() {
+    private fun collectAdminEffects() {
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                adminViewModel.events.collect { event ->
-                    when (event) {
-                        is AdminUiEvent.ShowMessage -> showNotice(event.message)
+                adminViewModel.effects.collect { effect ->
+                    when (effect) {
+                        is AdminUiEffect.ShowMessage -> showNotice(effect.message)
                     }
                 }
             }

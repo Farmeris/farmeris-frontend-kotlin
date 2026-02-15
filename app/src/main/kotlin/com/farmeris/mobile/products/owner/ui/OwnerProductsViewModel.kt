@@ -30,8 +30,8 @@ class OwnerProductsViewModel @Inject constructor(
     private val mutableUiState = MutableStateFlow(OwnerProductsUiState())
     val uiState: StateFlow<OwnerProductsUiState> = mutableUiState.asStateFlow()
 
-    private val mutableEvents = MutableSharedFlow<OwnerProductsUiEvent>()
-    val events = mutableEvents.asSharedFlow()
+    private val mutableEffects = MutableSharedFlow<OwnerProductsUiEffect>()
+    val effects = mutableEffects.asSharedFlow()
 
     init {
         viewModelScope.launch {
@@ -41,6 +41,33 @@ class OwnerProductsViewModel @Inject constructor(
                     it.copy(canCreateProduct = RbacPolicy.canCreateProduct(role))
                 }
             }
+        }
+    }
+
+    fun onAction(action: OwnerProductsUiAction) {
+        when (action) {
+            is OwnerProductsUiAction.CreateTitleChanged -> onCreateTitleChanged(action.value)
+            is OwnerProductsUiAction.CreateDescriptionChanged -> onCreateDescriptionChanged(action.value)
+            is OwnerProductsUiAction.CreateDescriptionShortChanged -> onCreateDescriptionShortChanged(action.value)
+            is OwnerProductsUiAction.CreateTagNameChanged -> onCreateTagNameChanged(action.value)
+            is OwnerProductsUiAction.CreateTagPriceChanged -> onCreateTagPriceChanged(action.value)
+            is OwnerProductsUiAction.ManageTitleChanged -> onManageTitleChanged(action.value)
+            is OwnerProductsUiAction.ManageDescriptionChanged -> onManageDescriptionChanged(action.value)
+            is OwnerProductsUiAction.ManageDescriptionShortChanged -> onManageDescriptionShortChanged(action.value)
+            is OwnerProductsUiAction.LoadManagedProduct -> loadManagedProduct(action.productId)
+            is OwnerProductsUiAction.CreateProduct -> createProduct(
+                titleInput = action.titleInput,
+                descriptionInput = action.descriptionInput,
+                descriptionShortInput = action.descriptionShortInput,
+                tagNameInput = action.tagNameInput,
+                tagPriceInput = action.tagPriceInput,
+            )
+            OwnerProductsUiAction.SaveManagedProductDetails -> saveManagedProductDetails()
+            is OwnerProductsUiAction.UploadGalleryImagesForLastCreated -> uploadGalleryImagesForLastCreated(action.images)
+            is OwnerProductsUiAction.UploadCardImageForLastCreated -> uploadCardImageForLastCreated(action.image)
+            is OwnerProductsUiAction.DeleteGalleryImage -> deleteGalleryImage(action.imageId)
+            OwnerProductsUiAction.DeleteCardImage -> deleteCardImage()
+            is OwnerProductsUiAction.SetCardImageFromGallery -> setCardImageFromGallery(action.imageId)
         }
     }
 
@@ -200,8 +227,8 @@ class OwnerProductsViewModel @Inject constructor(
                         )
                     }
                     setManagedProduct(product)
-                    mutableEvents.emit(OwnerProductsUiEvent.OpenProductManage(product.id))
-                    mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Product created"))
+                    mutableEffects.emit(OwnerProductsUiEffect.OpenProductManage(product.id))
+                    mutableEffects.emit(OwnerProductsUiEffect.ShowMessage("Product created"))
                 },
                 onFailure = { error ->
                     mutableUiState.update {
@@ -262,7 +289,7 @@ class OwnerProductsViewModel @Inject constructor(
                 onSuccess = { updatedProduct ->
                     mutableUiState.update { it.copy(isManageSaveLoading = false) }
                     setManagedProduct(updatedProduct)
-                    mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Product details updated"))
+                    mutableEffects.emit(OwnerProductsUiEffect.ShowMessage("Product details updated"))
                 },
                 onFailure = { error ->
                     mutableUiState.update {
@@ -300,7 +327,7 @@ class OwnerProductsViewModel @Inject constructor(
                         )
                     }
                     setManagedProduct(updatedProduct)
-                    mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Gallery images uploaded"))
+                    mutableEffects.emit(OwnerProductsUiEffect.ShowMessage("Gallery images uploaded"))
                 },
                 onFailure = { error ->
                     mutableUiState.update {
@@ -334,7 +361,7 @@ class OwnerProductsViewModel @Inject constructor(
                         )
                     }
                     setManagedProduct(updatedProduct)
-                    mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Card image uploaded"))
+                    mutableEffects.emit(OwnerProductsUiEffect.ShowMessage("Card image uploaded"))
                 },
                 onFailure = { error ->
                     mutableUiState.update {
@@ -368,7 +395,7 @@ class OwnerProductsViewModel @Inject constructor(
                         )
                     }
                     setManagedProduct(updatedProduct)
-                    mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Gallery image deleted"))
+                    mutableEffects.emit(OwnerProductsUiEffect.ShowMessage("Gallery image deleted"))
                 },
                 onFailure = { error ->
                     mutableUiState.update {
@@ -402,7 +429,7 @@ class OwnerProductsViewModel @Inject constructor(
                         )
                     }
                     setManagedProduct(updatedProduct)
-                    mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Card image deleted"))
+                    mutableEffects.emit(OwnerProductsUiEffect.ShowMessage("Card image deleted"))
                 },
                 onFailure = { error ->
                     mutableUiState.update {
@@ -457,7 +484,7 @@ class OwnerProductsViewModel @Inject constructor(
                         )
                     }
                     setManagedProduct(updatedProduct)
-                    mutableEvents.emit(OwnerProductsUiEvent.ShowMessage("Card image set from gallery"))
+                    mutableEffects.emit(OwnerProductsUiEffect.ShowMessage("Card image set from gallery"))
                 },
                 onFailure = { error ->
                     mutableUiState.update {

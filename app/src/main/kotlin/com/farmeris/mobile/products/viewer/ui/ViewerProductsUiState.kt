@@ -11,3 +11,10 @@ data class ViewerProductsUiState(
     val isDetailLoading: Boolean = false,
     val detailErrorMessage: String? = null,
 )
+
+sealed interface ViewerProductsUiAction {
+    data object LoadAllProducts : ViewerProductsUiAction
+    data class LoadProductsBySeller(val userId: String) : ViewerProductsUiAction
+    data class OpenProductDetail(val productId: String) : ViewerProductsUiAction
+    data object ClearProductDetail : ViewerProductsUiAction
+}

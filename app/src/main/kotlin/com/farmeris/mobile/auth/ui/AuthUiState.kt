@@ -20,7 +20,23 @@ data class AuthUiState(
     val errorMessage: String? = null,
 )
 
-sealed interface AuthUiEvent {
-    data class ShowMessage(val message: String) : AuthUiEvent
-    data object OpenGoogleOAuth : AuthUiEvent
+sealed interface AuthUiAction {
+    data class LoginInputChanged(val value: String) : AuthUiAction
+    data class LoginPasswordInputChanged(val value: String) : AuthUiAction
+    data class RegisterUsernameChanged(val value: String) : AuthUiAction
+    data class RegisterEmailChanged(val value: String) : AuthUiAction
+    data class RegisterPasswordChanged(val value: String) : AuthUiAction
+    data class RegisterPasswordConfirmationChanged(val value: String) : AuthUiAction
+    data object SwitchToLoginMode : AuthUiAction
+    data object SwitchToRegisterMode : AuthUiAction
+    data object StartGoogleOAuth : AuthUiAction
+    data object SubmitLogin : AuthUiAction
+    data object SubmitRegister : AuthUiAction
+    data object RefreshCsrfToken : AuthUiAction
+    data object Logout : AuthUiAction
+}
+
+sealed interface AuthUiEffect {
+    data class ShowMessage(val message: String) : AuthUiEffect
+    data object OpenGoogleOAuth : AuthUiEffect
 }

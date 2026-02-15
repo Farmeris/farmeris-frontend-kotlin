@@ -8,6 +8,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.farmeris.mobile.admin.ui.AdminSectionUi
+import com.farmeris.mobile.admin.ui.AdminUiAction
 import com.farmeris.mobile.admin.ui.AdminUsersAdapter
 import com.farmeris.mobile.admin.ui.AdminViewModel
 import com.farmeris.mobile.auth.oauth.GoogleOAuthActivity
@@ -23,10 +24,12 @@ import com.farmeris.mobile.products.navigation.ProductFlowMenuPort
 import com.farmeris.mobile.products.navigation.ProductFlowOwnerPort
 import com.farmeris.mobile.products.navigation.ProductFlowViewerPort
 import com.farmeris.mobile.products.owner.ui.OwnerProductImagesAdapter
+import com.farmeris.mobile.products.owner.ui.OwnerProductsUiAction
 import com.farmeris.mobile.products.owner.ui.OwnerProductsViewModel
 import com.farmeris.mobile.products.ui.ProductsSectionUi
 import com.farmeris.mobile.products.upload.ProductImageUriReader
 import com.farmeris.mobile.products.viewer.ui.ViewerProductsAdapter
+import com.farmeris.mobile.products.viewer.ui.ViewerProductsUiAction
 import com.farmeris.mobile.products.viewer.ui.ViewerProductsViewModel
 import com.farmeris.mobile.userprofile.ui.UserProfileSectionUi
 import com.farmeris.mobile.userprofile.ui.UserProfileViewModel
@@ -52,24 +55,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adminUi: AdminSectionUi
     private val productFlowViewerPort: ProductFlowViewerPort = object : ProductFlowViewerPort {
         override fun loadAllProducts() {
-            viewerProductsViewModel.loadAllProducts()
+            viewerProductsViewModel.onAction(ViewerProductsUiAction.LoadAllProducts)
         }
 
         override fun loadProductsBySeller(sellerId: String) {
-            viewerProductsViewModel.loadProductsBySeller(sellerId)
+            viewerProductsViewModel.onAction(ViewerProductsUiAction.LoadProductsBySeller(sellerId))
         }
 
         override fun openProductDetail(productId: String) {
-            viewerProductsViewModel.openProductDetail(productId)
+            viewerProductsViewModel.onAction(ViewerProductsUiAction.OpenProductDetail(productId))
         }
 
         override fun clearProductDetail() {
-            viewerProductsViewModel.clearProductDetail()
+            viewerProductsViewModel.onAction(ViewerProductsUiAction.ClearProductDetail)
         }
     }
     private val productFlowOwnerPort: ProductFlowOwnerPort = object : ProductFlowOwnerPort {
         override fun loadManagedProduct(productId: String) {
-            ownerProductsViewModel.loadManagedProduct(productId)
+            ownerProductsViewModel.onAction(OwnerProductsUiAction.LoadManagedProduct(productId))
         }
 
         override fun lastManagedProductId(): String? = ownerProductsViewModel.uiState.value.lastCreatedProductId
@@ -139,15 +142,15 @@ class MainActivity : AppCompatActivity() {
     }
     private val manageGalleryImagesAdapter = OwnerProductImagesAdapter(
         onDeleteClicked = { image ->
-            ownerProductsViewModel.deleteGalleryImage(image.id)
+            ownerProductsViewModel.onAction(OwnerProductsUiAction.DeleteGalleryImage(image.id))
         },
         onSetAsCardClicked = { image ->
-            ownerProductsViewModel.setCardImageFromGallery(image.id)
+            ownerProductsViewModel.onAction(OwnerProductsUiAction.SetCardImageFromGallery(image.id))
         },
     )
     private val manageCardImagesAdapter = OwnerProductImagesAdapter(
         onDeleteClicked = {
-            ownerProductsViewModel.deleteCardImage()
+            ownerProductsViewModel.onAction(OwnerProductsUiAction.DeleteCardImage)
         },
     )
 
@@ -156,7 +159,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val adminUsersAdapter = AdminUsersAdapter { item ->
-        adminViewModel.promoteBuyerToSeller(item.id)
+        adminViewModel.onAction(AdminUiAction.PromoteBuyerToSeller(item.id))
     }
 
     private val googleOauthLauncher = registerForActivityResult(
@@ -186,7 +189,7 @@ class MainActivity : AppCompatActivity() {
             productImageUriReader.read(uri)
         }
         if (images.isNotEmpty()) {
-            ownerProductsViewModel.uploadGalleryImagesForLastCreated(images)
+            ownerProductsViewModel.onAction(OwnerProductsUiAction.UploadGalleryImagesForLastCreated(images))
         }
     }
 
@@ -194,7 +197,7 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.GetContent(),
     ) { uri ->
         val image = uri?.let { productImageUriReader.read(it) } ?: return@registerForActivityResult
-        ownerProductsViewModel.uploadCardImageForLastCreated(image)
+        ownerProductsViewModel.onAction(OwnerProductsUiAction.UploadCardImageForLastCreated(image))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

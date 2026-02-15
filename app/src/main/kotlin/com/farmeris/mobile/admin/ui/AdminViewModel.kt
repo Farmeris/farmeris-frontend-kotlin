@@ -24,8 +24,8 @@ class AdminViewModel @Inject constructor(
     private val mutableState = MutableStateFlow(AdminUiState())
     val uiState: StateFlow<AdminUiState> = mutableState.asStateFlow()
 
-    private val mutableEvents = MutableSharedFlow<AdminUiEvent>()
-    val events = mutableEvents.asSharedFlow()
+    private val mutableEffects = MutableSharedFlow<AdminUiEffect>()
+    val effects = mutableEffects.asSharedFlow()
 
     init {
         viewModelScope.launch {
@@ -43,6 +43,13 @@ class AdminViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    fun onAction(action: AdminUiAction) {
+        when (action) {
+            AdminUiAction.LoadUsers -> loadUsers()
+            is AdminUiAction.PromoteBuyerToSeller -> promoteBuyerToSeller(action.userId)
         }
     }
 
@@ -105,7 +112,7 @@ class AdminViewModel @Inject constructor(
 
         if (!RbacPolicy.canPromoteTargetToSeller(target.role)) {
             viewModelScope.launch {
-                mutableEvents.emit(AdminUiEvent.ShowMessage("Only buyer can be promoted to seller"))
+                mutableEffects.emit(AdminUiEffect.ShowMessage("Only buyer can be promoted to seller"))
             }
             return
         }
@@ -133,7 +140,7 @@ class AdminViewModel @Inject constructor(
                             },
                         )
                     }
-                    mutableEvents.emit(AdminUiEvent.ShowMessage(message.ifBlank { "User promoted to seller" }))
+                    mutableEffects.emit(AdminUiEffect.ShowMessage(message.ifBlank { "User promoted to seller" }))
                 },
                 onFailure = { error ->
                     mutableState.update {

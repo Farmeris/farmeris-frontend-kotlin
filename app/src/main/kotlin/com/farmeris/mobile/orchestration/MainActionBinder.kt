@@ -7,16 +7,20 @@ import com.farmeris.mobile.admin.ui.AdminViewModel
 import com.farmeris.mobile.auth.ui.AuthLoginForm
 import com.farmeris.mobile.auth.ui.AuthRegisterForm
 import com.farmeris.mobile.auth.ui.AuthSectionUi
+import com.farmeris.mobile.auth.ui.AuthUiAction
 import com.farmeris.mobile.auth.ui.AuthViewModel
 import com.farmeris.mobile.navigation.MainMenuViewModel
 import com.farmeris.mobile.navigation.MainNavigationUi
 import com.farmeris.mobile.products.navigation.ProductFlowCoordinator
+import com.farmeris.mobile.products.owner.ui.OwnerProductsUiAction
 import com.farmeris.mobile.products.owner.ui.OwnerProductsViewModel
 import com.farmeris.mobile.products.ui.CreateProductForm
 import com.farmeris.mobile.products.ui.ProductsSectionUi
 import com.farmeris.mobile.userprofile.ui.UserProfileFormValues
+import com.farmeris.mobile.userprofile.ui.UserProfileUiAction
 import com.farmeris.mobile.userprofile.ui.UserProfileSectionUi
 import com.farmeris.mobile.userprofile.ui.UserProfileViewModel
+import com.farmeris.mobile.admin.ui.AdminUiAction
 
 class MainActionBinder(
     private val activity: AppCompatActivity,
@@ -53,23 +57,23 @@ class MainActionBinder(
 
     private fun bindAuthActions() {
         authUi.bindActions(
-            onSwitchLoginMode = { authViewModel.switchToLoginMode() },
-            onSwitchRegisterMode = { authViewModel.switchToRegisterMode() },
-            onStartGoogleOAuth = { authViewModel.startGoogleOAuth() },
+            onSwitchLoginMode = { authViewModel.onAction(AuthUiAction.SwitchToLoginMode) },
+            onSwitchRegisterMode = { authViewModel.onAction(AuthUiAction.SwitchToRegisterMode) },
+            onStartGoogleOAuth = { authViewModel.onAction(AuthUiAction.StartGoogleOAuth) },
             onLogin = { form: AuthLoginForm ->
-                authViewModel.onLoginInputChanged(form.login)
-                authViewModel.onLoginPasswordInputChanged(form.password)
-                authViewModel.login()
+                authViewModel.onAction(AuthUiAction.LoginInputChanged(form.login))
+                authViewModel.onAction(AuthUiAction.LoginPasswordInputChanged(form.password))
+                authViewModel.onAction(AuthUiAction.SubmitLogin)
             },
             onRegister = { form: AuthRegisterForm ->
-                authViewModel.onRegisterUsernameChanged(form.username)
-                authViewModel.onRegisterEmailChanged(form.email)
-                authViewModel.onRegisterPasswordChanged(form.password)
-                authViewModel.onRegisterPasswordConfirmationChanged(form.passwordConfirmation)
-                authViewModel.register()
+                authViewModel.onAction(AuthUiAction.RegisterUsernameChanged(form.username))
+                authViewModel.onAction(AuthUiAction.RegisterEmailChanged(form.email))
+                authViewModel.onAction(AuthUiAction.RegisterPasswordChanged(form.password))
+                authViewModel.onAction(AuthUiAction.RegisterPasswordConfirmationChanged(form.passwordConfirmation))
+                authViewModel.onAction(AuthUiAction.SubmitRegister)
             },
-            onRefreshCsrf = { authViewModel.refreshCsrfToken() },
-            onLogout = { authViewModel.logout() },
+            onRefreshCsrf = { authViewModel.onAction(AuthUiAction.RefreshCsrfToken) },
+            onLogout = { authViewModel.onAction(AuthUiAction.Logout) },
         )
     }
 
@@ -83,28 +87,42 @@ class MainActionBinder(
                 )
             },
             onCreateProduct = { form: CreateProductForm ->
-                ownerProductsViewModel.createProduct(
-                    titleInput = form.title,
-                    descriptionInput = form.description,
-                    descriptionShortInput = form.descriptionShort,
-                    tagNameInput = form.tagName,
-                    tagPriceInput = form.tagPrice,
+                ownerProductsViewModel.onAction(
+                    OwnerProductsUiAction.CreateProduct(
+                        titleInput = form.title,
+                        descriptionInput = form.description,
+                        descriptionShortInput = form.descriptionShort,
+                        tagNameInput = form.tagName,
+                        tagPriceInput = form.tagPrice,
+                    ),
                 )
             },
-            onCreateTitleChanged = { value -> ownerProductsViewModel.onCreateTitleChanged(value) },
-            onCreateDescriptionChanged = { value -> ownerProductsViewModel.onCreateDescriptionChanged(value) },
+            onCreateTitleChanged = { value ->
+                ownerProductsViewModel.onAction(OwnerProductsUiAction.CreateTitleChanged(value))
+            },
+            onCreateDescriptionChanged = { value ->
+                ownerProductsViewModel.onAction(OwnerProductsUiAction.CreateDescriptionChanged(value))
+            },
             onCreateDescriptionShortChanged = { value ->
-                ownerProductsViewModel.onCreateDescriptionShortChanged(value)
+                ownerProductsViewModel.onAction(OwnerProductsUiAction.CreateDescriptionShortChanged(value))
             },
-            onCreateTagNameChanged = { value -> ownerProductsViewModel.onCreateTagNameChanged(value) },
-            onCreateTagPriceChanged = { value -> ownerProductsViewModel.onCreateTagPriceChanged(value) },
+            onCreateTagNameChanged = { value ->
+                ownerProductsViewModel.onAction(OwnerProductsUiAction.CreateTagNameChanged(value))
+            },
+            onCreateTagPriceChanged = { value ->
+                ownerProductsViewModel.onAction(OwnerProductsUiAction.CreateTagPriceChanged(value))
+            },
             onCreateBack = { productFlowCoordinator.onCreateBack() },
-            onManageTitleChanged = { value -> ownerProductsViewModel.onManageTitleChanged(value) },
-            onManageDescriptionChanged = { value -> ownerProductsViewModel.onManageDescriptionChanged(value) },
-            onManageDescriptionShortChanged = { value ->
-                ownerProductsViewModel.onManageDescriptionShortChanged(value)
+            onManageTitleChanged = { value ->
+                ownerProductsViewModel.onAction(OwnerProductsUiAction.ManageTitleChanged(value))
             },
-            onManageSave = { ownerProductsViewModel.saveManagedProductDetails() },
+            onManageDescriptionChanged = { value ->
+                ownerProductsViewModel.onAction(OwnerProductsUiAction.ManageDescriptionChanged(value))
+            },
+            onManageDescriptionShortChanged = { value ->
+                ownerProductsViewModel.onAction(OwnerProductsUiAction.ManageDescriptionShortChanged(value))
+            },
+            onManageSave = { ownerProductsViewModel.onAction(OwnerProductsUiAction.SaveManagedProductDetails) },
             onManagePreview = {
                 productFlowCoordinator.onManagePreview(
                     productRequiredMessage = activity.getString(
@@ -122,38 +140,38 @@ class MainActionBinder(
     private fun bindUserProfileActions() {
         userProfileUi.bindActions(
             onLoadById = { lookupUserId ->
-                userProfileViewModel.onLookupUserIdChanged(lookupUserId)
-                userProfileViewModel.loadByLookupUserId()
+                userProfileViewModel.onAction(UserProfileUiAction.LookupUserIdChanged(lookupUserId))
+                userProfileViewModel.onAction(UserProfileUiAction.LoadByLookupUserId)
             },
-            onLoadMine = { userProfileViewModel.loadMine() },
+            onLoadMine = { userProfileViewModel.onAction(UserProfileUiAction.LoadMine) },
             onSave = {
                 syncUserProfileFormInputs()
-                userProfileViewModel.saveMine()
+                userProfileViewModel.onAction(UserProfileUiAction.SaveMine)
             },
             onUpdate = {
                 syncUserProfileFormInputs()
-                userProfileViewModel.updateMine()
+                userProfileViewModel.onAction(UserProfileUiAction.UpdateMine)
             },
-            onDelete = { userProfileViewModel.deleteMine() },
+            onDelete = { userProfileViewModel.onAction(UserProfileUiAction.DeleteMine) },
         )
     }
 
     private fun bindAdminActions() {
-        adminUi.bindLoadUsers { adminViewModel.loadUsers() }
+        adminUi.bindLoadUsers { adminViewModel.onAction(AdminUiAction.LoadUsers) }
     }
 
     private fun syncUserProfileFormInputs() {
         val values: UserProfileFormValues = userProfileUi.currentFormValues()
 
-        userProfileViewModel.onNameChanged(values.name)
-        userProfileViewModel.onOwnerChanged(values.owner)
-        userProfileViewModel.onContactChanged(values.contact)
-        userProfileViewModel.onAddressChanged(values.address)
-        userProfileViewModel.onBusinessRegistrationNumberChanged(
-            values.businessRegistrationNumber,
+        userProfileViewModel.onAction(UserProfileUiAction.NameChanged(values.name))
+        userProfileViewModel.onAction(UserProfileUiAction.OwnerChanged(values.owner))
+        userProfileViewModel.onAction(UserProfileUiAction.ContactChanged(values.contact))
+        userProfileViewModel.onAction(UserProfileUiAction.AddressChanged(values.address))
+        userProfileViewModel.onAction(
+            UserProfileUiAction.BusinessRegistrationNumberChanged(values.businessRegistrationNumber),
         )
-        userProfileViewModel.onTaxIdChanged(values.taxId)
-        userProfileViewModel.onVatNumberChanged(values.vatNumber)
-        userProfileViewModel.onLegalAddressChanged(values.legalAddress)
+        userProfileViewModel.onAction(UserProfileUiAction.TaxIdChanged(values.taxId))
+        userProfileViewModel.onAction(UserProfileUiAction.VatNumberChanged(values.vatNumber))
+        userProfileViewModel.onAction(UserProfileUiAction.LegalAddressChanged(values.legalAddress))
     }
 }

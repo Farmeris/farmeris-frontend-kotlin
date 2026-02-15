@@ -23,8 +23,8 @@ class UserProfileViewModel @Inject constructor(
     private val mutableState = MutableStateFlow(UserProfileUiState())
     val uiState: StateFlow<UserProfileUiState> = mutableState.asStateFlow()
 
-    private val mutableEvents = MutableSharedFlow<UserProfileUiEvent>()
-    val events = mutableEvents.asSharedFlow()
+    private val mutableEffects = MutableSharedFlow<UserProfileUiEffect>()
+    val effects = mutableEffects.asSharedFlow()
 
     init {
         viewModelScope.launch {
@@ -36,6 +36,25 @@ class UserProfileViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    fun onAction(action: UserProfileUiAction) {
+        when (action) {
+            is UserProfileUiAction.LookupUserIdChanged -> onLookupUserIdChanged(action.value)
+            is UserProfileUiAction.NameChanged -> onNameChanged(action.value)
+            is UserProfileUiAction.OwnerChanged -> onOwnerChanged(action.value)
+            is UserProfileUiAction.ContactChanged -> onContactChanged(action.value)
+            is UserProfileUiAction.AddressChanged -> onAddressChanged(action.value)
+            is UserProfileUiAction.BusinessRegistrationNumberChanged -> onBusinessRegistrationNumberChanged(action.value)
+            is UserProfileUiAction.TaxIdChanged -> onTaxIdChanged(action.value)
+            is UserProfileUiAction.VatNumberChanged -> onVatNumberChanged(action.value)
+            is UserProfileUiAction.LegalAddressChanged -> onLegalAddressChanged(action.value)
+            UserProfileUiAction.LoadByLookupUserId -> loadByLookupUserId()
+            UserProfileUiAction.LoadMine -> loadMine()
+            UserProfileUiAction.SaveMine -> saveMine()
+            UserProfileUiAction.UpdateMine -> updateMine()
+            UserProfileUiAction.DeleteMine -> deleteMine()
         }
     }
 
@@ -101,7 +120,7 @@ class UserProfileViewModel @Inject constructor(
             result.fold(
                 onSuccess = { profile ->
                     fillFromProfile(profile)
-                    mutableEvents.emit(UserProfileUiEvent.ShowMessage("Profile saved"))
+                    mutableEffects.emit(UserProfileUiEffect.ShowMessage("Profile saved"))
                 },
                 onFailure = { error ->
                     mutableState.update { it.copy(errorMessage = error.message ?: "Failed to save profile") }
@@ -119,7 +138,7 @@ class UserProfileViewModel @Inject constructor(
             result.fold(
                 onSuccess = { profile ->
                     fillFromProfile(profile)
-                    mutableEvents.emit(UserProfileUiEvent.ShowMessage("Profile updated"))
+                    mutableEffects.emit(UserProfileUiEffect.ShowMessage("Profile updated"))
                 },
                 onFailure = { error ->
                     mutableState.update { it.copy(errorMessage = error.message ?: "Failed to update profile") }
@@ -149,7 +168,7 @@ class UserProfileViewModel @Inject constructor(
                             legalAddressInput = "",
                         )
                     }
-                    mutableEvents.emit(UserProfileUiEvent.ShowMessage(message.ifBlank { "Profile deleted" }))
+                    mutableEffects.emit(UserProfileUiEffect.ShowMessage(message.ifBlank { "Profile deleted" }))
                 },
                 onFailure = { error ->
                     mutableState.update { it.copy(errorMessage = error.message ?: "Failed to delete profile") }

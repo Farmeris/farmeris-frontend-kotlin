@@ -22,14 +22,32 @@ class AuthViewModel @Inject constructor(
     private val mutableUiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = mutableUiState.asStateFlow()
 
-    private val mutableEvents = MutableSharedFlow<AuthUiEvent>()
-    val events = mutableEvents.asSharedFlow()
+    private val mutableEffects = MutableSharedFlow<AuthUiEffect>()
+    val effects = mutableEffects.asSharedFlow()
 
     init {
         viewModelScope.launch {
             SessionStore.session.collect { session ->
                 mutableUiState.update { it.copy(session = session) }
             }
+        }
+    }
+
+    fun onAction(action: AuthUiAction) {
+        when (action) {
+            is AuthUiAction.LoginInputChanged -> onLoginInputChanged(action.value)
+            is AuthUiAction.LoginPasswordInputChanged -> onLoginPasswordInputChanged(action.value)
+            is AuthUiAction.RegisterUsernameChanged -> onRegisterUsernameChanged(action.value)
+            is AuthUiAction.RegisterEmailChanged -> onRegisterEmailChanged(action.value)
+            is AuthUiAction.RegisterPasswordChanged -> onRegisterPasswordChanged(action.value)
+            is AuthUiAction.RegisterPasswordConfirmationChanged -> onRegisterPasswordConfirmationChanged(action.value)
+            AuthUiAction.SwitchToLoginMode -> switchToLoginMode()
+            AuthUiAction.SwitchToRegisterMode -> switchToRegisterMode()
+            AuthUiAction.StartGoogleOAuth -> startGoogleOAuth()
+            AuthUiAction.SubmitLogin -> login()
+            AuthUiAction.SubmitRegister -> register()
+            AuthUiAction.RefreshCsrfToken -> refreshCsrfToken()
+            AuthUiAction.Logout -> logout()
         }
     }
 
@@ -72,7 +90,7 @@ class AuthViewModel @Inject constructor(
 
     fun startGoogleOAuth() {
         viewModelScope.launch {
-            mutableEvents.emit(AuthUiEvent.OpenGoogleOAuth)
+            mutableEffects.emit(AuthUiEffect.OpenGoogleOAuth)
         }
     }
 
@@ -94,7 +112,7 @@ class AuthViewModel @Inject constructor(
 
             result.fold(
                 onSuccess = {
-                    mutableEvents.emit(AuthUiEvent.ShowMessage("Login successful"))
+                    mutableEffects.emit(AuthUiEffect.ShowMessage("Login successful"))
                 },
                 onFailure = { error ->
                     mutableUiState.update {
@@ -137,7 +155,7 @@ class AuthViewModel @Inject constructor(
 
             result.fold(
                 onSuccess = {
-                    mutableEvents.emit(AuthUiEvent.ShowMessage("Registration successful"))
+                    mutableEffects.emit(AuthUiEffect.ShowMessage("Registration successful"))
                 },
                 onFailure = { error ->
                     mutableUiState.update {
@@ -156,7 +174,7 @@ class AuthViewModel @Inject constructor(
 
             result.fold(
                 onSuccess = {
-                    mutableEvents.emit(AuthUiEvent.ShowMessage("CSRF token refreshed"))
+                    mutableEffects.emit(AuthUiEffect.ShowMessage("CSRF token refreshed"))
                 },
                 onFailure = { error ->
                     mutableUiState.update {
@@ -175,7 +193,7 @@ class AuthViewModel @Inject constructor(
 
             result.fold(
                 onSuccess = {
-                    mutableEvents.emit(AuthUiEvent.ShowMessage("Logged out"))
+                    mutableEffects.emit(AuthUiEffect.ShowMessage("Logged out"))
                 },
                 onFailure = { error ->
                     mutableUiState.update {

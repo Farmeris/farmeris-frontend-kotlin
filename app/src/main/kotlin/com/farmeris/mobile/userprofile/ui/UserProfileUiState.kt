@@ -19,6 +19,23 @@ data class UserProfileUiState(
     val hasSession: Boolean = false,
 )
 
-sealed interface UserProfileUiEvent {
-    data class ShowMessage(val message: String) : UserProfileUiEvent
+sealed interface UserProfileUiAction {
+    data class LookupUserIdChanged(val value: String) : UserProfileUiAction
+    data class NameChanged(val value: String) : UserProfileUiAction
+    data class OwnerChanged(val value: String) : UserProfileUiAction
+    data class ContactChanged(val value: String) : UserProfileUiAction
+    data class AddressChanged(val value: String) : UserProfileUiAction
+    data class BusinessRegistrationNumberChanged(val value: String) : UserProfileUiAction
+    data class TaxIdChanged(val value: String) : UserProfileUiAction
+    data class VatNumberChanged(val value: String) : UserProfileUiAction
+    data class LegalAddressChanged(val value: String) : UserProfileUiAction
+    data object LoadByLookupUserId : UserProfileUiAction
+    data object LoadMine : UserProfileUiAction
+    data object SaveMine : UserProfileUiAction
+    data object UpdateMine : UserProfileUiAction
+    data object DeleteMine : UserProfileUiAction
+}
+
+sealed interface UserProfileUiEffect {
+    data class ShowMessage(val message: String) : UserProfileUiEffect
 }
