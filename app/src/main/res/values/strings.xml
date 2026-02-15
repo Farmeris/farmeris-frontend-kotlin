@@ -72,6 +72,8 @@
     <string name="seller_id_label">Seller ID (UUID)</string>
     <string name="load_products_button">Load Products</string>
     <string name="load_all_products_button">Load All Products</string>
+    <string name="products_search_label">Search Products</string>
+    <string name="products_search_no_results">No products match your search.</string>
     <string name="product_detail_back_button">Back To Products</string>
     <string name="product_detail_back_to_manage_button">Back To Manage Product</string>
     <string name="product_detail_back_to_profile_button">Back To Seller Profile</string>

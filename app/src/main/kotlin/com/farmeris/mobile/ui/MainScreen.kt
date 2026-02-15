@@ -30,6 +30,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -73,7 +77,6 @@ fun MainScreen(
     onOpenUserProfile: () -> Unit,
     onOpenAdmin: () -> Unit,
     onAuthAction: (AuthUiAction) -> Unit,
-    onLoadAllProducts: () -> Unit,
     onOpenProductCreate: () -> Unit,
     onOpenOwnedProductManage: (String) -> Unit,
     onProductSelected: (String) -> Unit,
@@ -148,7 +151,6 @@ fun MainScreen(
 
             MainDestination.PRODUCTS -> ProductsScreen(
                 viewerState = viewerState,
-                onLoadAllProducts = onLoadAllProducts,
                 onProductSelected = onProductSelected,
             )
 
@@ -345,35 +347,52 @@ private fun AuthScreen(
 @Composable
 private fun ProductsScreen(
     viewerState: ViewerProductsUiState,
-    onLoadAllProducts: () -> Unit,
     onProductSelected: (String) -> Unit,
 ) {
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val normalizedQuery = searchQuery.trim()
+    val filteredProducts = if (normalizedQuery.isBlank()) {
+        viewerState.products
+    } else {
+        viewerState.products.filter { item ->
+            item.title.contains(normalizedQuery, ignoreCase = true) ||
+                item.subtitle.contains(normalizedQuery, ignoreCase = true) ||
+                item.sellerId.contains(normalizedQuery, ignoreCase = true) ||
+                item.tagsLabel.contains(normalizedQuery, ignoreCase = true) ||
+                item.priceLabel.contains(normalizedQuery, ignoreCase = true)
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.products_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.products_subtitle), style = MaterialTheme.typography.bodyMedium)
-
-        Button(
-            onClick = onLoadAllProducts,
-            enabled = !viewerState.isLoading,
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.load_all_products_button))
-        }
+            label = { Text(stringResource(R.string.products_search_label)) },
+            singleLine = true,
+        )
 
         if (viewerState.isLoading) {
             CircularProgressIndicator(modifier = Modifier.size(28.dp))
         }
         ErrorText(viewerState.errorMessage)
+        if (!viewerState.isLoading && normalizedQuery.isNotBlank() && filteredProducts.isEmpty()) {
+            Text(
+                text = stringResource(R.string.products_search_no_results),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(viewerState.products, key = { it.id }) { item ->
+            items(filteredProducts, key = { it.id }) { item ->
                 ProductListItemCard(
                     item = item,
                     onClick = { onProductSelected(item.id) },
@@ -693,7 +712,7 @@ private fun UserProfileScreen(
     onAction: (UserProfileUiAction) -> Unit,
     onOpenProfileDetail: () -> Unit,
 ) {
-    val canLoadMine = state.hasSession && !state.isLoading && !state.isSellerUsersLoading
+    val canLoadMine = state.hasSession && !state.isLoading
     val searchQuery = state.sellerSearchQuery.trim()
     val filteredSellerUsers = state.sellerUsers.filter { seller ->
         searchQuery.isBlank() ||
@@ -709,28 +728,15 @@ private fun UserProfileScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.user_profile_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.user_profile_subtitle), style = MaterialTheme.typography.bodyMedium)
-        Row(
+        Button(
+            onClick = {
+                onAction(UserProfileUiAction.LoadMine)
+                onOpenProfileDetail()
+            },
+            enabled = canLoadMine,
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(
-                onClick = { onAction(UserProfileUiAction.LoadSellerUsers) },
-                enabled = !state.isSellerUsersLoading,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.user_profile_load_sellers_button))
-            }
-            Button(
-                onClick = {
-                    onAction(UserProfileUiAction.LoadMine)
-                    onOpenProfileDetail()
-                },
-                enabled = canLoadMine,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.user_profile_load_my_button))
-            }
+            Text(stringResource(R.string.user_profile_load_my_button))
         }
         OutlinedTextField(
             value = state.sellerSearchQuery,

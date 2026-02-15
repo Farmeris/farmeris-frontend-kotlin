@@ -210,7 +210,6 @@ class MainActivity : AppCompatActivity() {
                 onOpenUserProfile = { mainMenuViewModel.openUserProfile() },
                 onOpenAdmin = { mainMenuViewModel.openAdmin() },
                 onAuthAction = { action -> authViewModel.onAction(action) },
-                onLoadAllProducts = { productFlowCoordinator.onLoadAllProducts() },
                 onOpenProductCreate = { mainMenuViewModel.openProductCreate() },
                 onOpenOwnedProductManage = { productId ->
                     productFlowCoordinator.onOwnerOpenProductManageFromProfile(productId)
