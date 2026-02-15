@@ -73,6 +73,7 @@
     <string name="load_all_products_button">Load All Products</string>
     <string name="product_detail_back_button">Back To Products</string>
     <string name="product_detail_back_to_manage_button">Back To Manage Product</string>
+    <string name="product_detail_back_to_profile_button">Back To Seller Profile</string>
     <string name="product_detail_short_description_label">Summary</string>
     <string name="product_detail_author_format">Author: %1$s</string>
     <string name="product_detail_price_format">Price: %1$s</string>

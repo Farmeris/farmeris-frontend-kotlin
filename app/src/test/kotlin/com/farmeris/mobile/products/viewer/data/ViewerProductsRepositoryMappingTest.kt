@@ -73,7 +73,7 @@ class ViewerProductsRepositoryMappingTest {
     }
 
     @Test
-    fun getDetail_mapsStructuredDetailAndImageCarouselUrls() = runTest {
+    fun getDetail_mapsStructuredDetailAndGalleryOnlyImageUrls() = runTest {
         val response = productResponse(
             cardImages = listOf(
                 UploadedImageDto(
@@ -117,7 +117,6 @@ class ViewerProductsRepositoryMappingTest {
         assertEquals("500g", detail.tagsLabel)
         assertEquals(
             listOf(
-                "http://10.0.2.2:3006/static/uploads/card.jpg",
                 "https://cdn.example.com/gallery-1.jpg",
                 "http://10.0.2.2:3006/static/uploads/gallery-2.jpg",
             ),

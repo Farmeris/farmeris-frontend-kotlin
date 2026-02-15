@@ -79,6 +79,7 @@ fun MainScreen(
     onUploadCard: () -> Unit,
     onDetailBack: () -> Unit,
     onOpenSellerProducts: (String) -> Unit,
+    onOpenSellerProductDetail: (String, String) -> Unit,
     onOpenOwnedProductManage: (String) -> Unit,
     onOpenUserProfileDetail: () -> Unit,
     onUserProfileDetailBack: () -> Unit,
@@ -181,6 +182,7 @@ fun MainScreen(
             MainDestination.USER_PROFILE_DETAIL -> UserProfileDetailScreen(
                 state = userProfileState,
                 onOpenSellerProducts = onOpenSellerProducts,
+                onOpenSellerProductDetail = onOpenSellerProductDetail,
                 onOpenOwnedProductManage = onOpenOwnedProductManage,
                 onOpenMyProductsManage = onOpenMyProductsManage,
                 onAction = onUserProfileAction,
@@ -799,6 +801,7 @@ private fun UserProfileScreen(
 private fun UserProfileDetailScreen(
     state: UserProfileUiState,
     onOpenSellerProducts: (String) -> Unit,
+    onOpenSellerProductDetail: (String, String) -> Unit,
     onOpenOwnedProductManage: (String) -> Unit,
     onOpenMyProductsManage: () -> Unit,
     onAction: (UserProfileUiAction) -> Unit,
@@ -910,7 +913,7 @@ private fun UserProfileDetailScreen(
                         if (isViewingOwnProfile) {
                             onOpenOwnedProductManage(product.id)
                         } else {
-                            onOpenSellerProducts(selectedSellerUserId)
+                            onOpenSellerProductDetail(selectedSellerUserId, product.id)
                         }
                     },
                 )

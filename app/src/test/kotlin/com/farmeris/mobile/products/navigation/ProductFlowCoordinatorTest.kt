@@ -117,6 +117,7 @@ class ProductFlowCoordinatorTest {
             "Back To Manage",
             coordinator.resolveProductDetailBackLabel(
                 backToManageText = "Back To Manage",
+                backToProfileText = "Back To Profile",
                 backToProductsText = "Back To Products",
             ),
         )
@@ -241,7 +242,7 @@ class ProductFlowCoordinatorTest {
     }
 
     @Test
-    fun detailBack_afterProfileSellerDetail_returnsToProfileDetail() {
+    fun openSellerProductDetail_opensDetailDirectlyAndBackReturnsToProfileDetail() {
         val viewer = FakeViewerPort()
         val owner = FakeOwnerPort()
         val menu = FakeMenuPort()
@@ -253,15 +254,27 @@ class ProductFlowCoordinatorTest {
             showNotice = {},
         )
 
-        coordinator.onOpenSellerProducts("seller-2")
-        coordinator.onProductSelected("product-7")
+        coordinator.onOpenSellerProductDetail(
+            sellerId = "seller-2",
+            productId = "product-7",
+        )
+
+        assertEquals(
+            "Back To Seller Profile",
+            coordinator.resolveProductDetailBackLabel(
+                backToManageText = "Back To Manage Product",
+                backToProfileText = "Back To Seller Profile",
+                backToProductsText = "Back To Products",
+            ),
+        )
+
         coordinator.onDetailBack()
 
         assertEquals(
-            listOf("loadProductsBySeller:seller-2", "openProductDetail:product-7", "clearProductDetail"),
+            listOf("openProductDetail:product-7", "clearProductDetail"),
             viewer.calls,
         )
-        assertEquals(listOf("openProducts", "openProductDetail", "openUserProfileDetail"), menu.calls)
+        assertEquals(listOf("openProductDetail", "openUserProfileDetail"), menu.calls)
     }
 
     private class FakeViewerPort : ProductFlowViewerPort {

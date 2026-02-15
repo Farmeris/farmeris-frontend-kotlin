@@ -198,6 +198,7 @@ class MainActivity : AppCompatActivity() {
                 adminState = adminState,
                 productDetailBackLabel = productFlowCoordinator.resolveProductDetailBackLabel(
                     backToManageText = stringResource(R.string.product_detail_back_to_manage_button),
+                    backToProfileText = stringResource(R.string.product_detail_back_to_profile_button),
                     backToProductsText = stringResource(R.string.product_detail_back_button),
                 ),
                 productManageBackLabel = productFlowCoordinator.resolveProductManageBackLabel(
@@ -231,6 +232,9 @@ class MainActivity : AppCompatActivity() {
                 onDetailBack = { productFlowCoordinator.onDetailBack() },
                 onOpenSellerProducts = { sellerId ->
                     productFlowCoordinator.onOpenSellerProducts(sellerId)
+                },
+                onOpenSellerProductDetail = { sellerId, productId ->
+                    productFlowCoordinator.onOpenSellerProductDetail(sellerId, productId)
                 },
                 onOpenOwnedProductManage = { productId ->
                     productFlowCoordinator.onOwnerOpenProductManageFromProfile(productId)

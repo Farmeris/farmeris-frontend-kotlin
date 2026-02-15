@@ -37,6 +37,7 @@ class ProductFlowCoordinator(
     private enum class ProductDetailOrigin {
         PRODUCTS,
         MANAGE,
+        PROFILE,
     }
 
     private enum class ProductManageOrigin {
@@ -86,6 +87,23 @@ class ProductFlowCoordinator(
         reloadProductListForCurrentMode()
     }
 
+    fun onOpenSellerProductDetail(
+        sellerId: String,
+        productId: String,
+    ) {
+        val normalizedSellerId = sellerId.trim()
+        val normalizedProductId = productId.trim()
+        if (normalizedSellerId.isBlank() || normalizedProductId.isBlank()) {
+            return
+        }
+
+        productListMode = ProductListMode.VIEW_SELLER
+        selectedSellerId = normalizedSellerId
+        productDetailOrigin = ProductDetailOrigin.PROFILE
+        viewerPort.openProductDetail(normalizedProductId)
+        menuPort.openProductDetail()
+    }
+
     fun onProductSelected(productId: String) {
         if (productListMode == ProductListMode.MANAGE_OWNED) {
             productManageOrigin = ProductManageOrigin.PRODUCTS
@@ -127,12 +145,16 @@ class ProductFlowCoordinator(
 
     fun onDetailBack() {
         viewerPort.clearProductDetail()
-        if (productDetailOrigin == ProductDetailOrigin.MANAGE) {
-            menuPort.openProductManage()
-        } else {
-            if (productListMode == ProductListMode.VIEW_SELLER) {
+        when (productDetailOrigin) {
+            ProductDetailOrigin.MANAGE -> {
+                menuPort.openProductManage()
+            }
+
+            ProductDetailOrigin.PROFILE -> {
                 menuPort.openUserProfileDetail()
-            } else {
+            }
+
+            ProductDetailOrigin.PRODUCTS -> {
                 menuPort.openProducts()
             }
         }
@@ -162,12 +184,13 @@ class ProductFlowCoordinator(
 
     fun resolveProductDetailBackLabel(
         backToManageText: String,
+        backToProfileText: String,
         backToProductsText: String,
     ): String {
-        return if (productDetailOrigin == ProductDetailOrigin.MANAGE) {
-            backToManageText
-        } else {
-            backToProductsText
+        return when (productDetailOrigin) {
+            ProductDetailOrigin.MANAGE -> backToManageText
+            ProductDetailOrigin.PROFILE -> backToProfileText
+            ProductDetailOrigin.PRODUCTS -> backToProductsText
         }
     }
 

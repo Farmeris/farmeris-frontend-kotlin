@@ -92,10 +92,7 @@ private fun ProductResponseDto.toListItem(): ProductListItem {
 private fun ProductResponseDto.toDetail(): ProductDetail {
     val tagNames = tags.mapNotNull { it.name }.filter { it.isNotBlank() }
     val firstPrice = tags.firstNotNullOfOrNull { it.price }
-    val imageUrls = listOfNotNull(
-        cardImages.firstNotNullOfOrNull { it.toResolvedApiUrl() },
-        *galleryImages.mapNotNull { it.toResolvedApiUrl() }.toTypedArray(),
-    ).distinct()
+    val imageUrls = galleryImages.mapNotNull { it.toResolvedApiUrl() }.distinct()
 
     return ProductDetail(
         title = product.title.takeIf { it.isNotBlank() },
