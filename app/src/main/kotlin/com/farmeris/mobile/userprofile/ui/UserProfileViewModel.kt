@@ -2,13 +2,15 @@ package com.farmeris.mobile.userprofile.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.farmeris.mobile.core.session.SessionStore
+import com.farmeris.mobile.core.session.SessionRepository
 import com.farmeris.mobile.userprofile.data.UserProfileRepository
 import com.farmeris.mobile.userprofile.model.UserProfile
 import com.farmeris.mobile.userprofile.model.UserProfileForm
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,17 +21,22 @@ import javax.inject.Inject
 @HiltViewModel
 class UserProfileViewModel @Inject constructor(
     private val repository: UserProfileRepository,
+    private val sessionRepository: SessionRepository,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(UserProfileUiState())
-    val uiState: StateFlow<UserProfileUiState> = mutableState.asStateFlow()
+    private val mutableUiState = MutableStateFlow(UserProfileUiState())
+    val uiState: StateFlow<UserProfileUiState> = mutableUiState.asStateFlow()
 
-    private val mutableEffects = MutableSharedFlow<UserProfileUiEffect>()
-    val effects = mutableEffects.asSharedFlow()
+    private val mutableEffects = MutableSharedFlow<UserProfileUiEffect>(
+        replay = 0,
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val effects: SharedFlow<UserProfileUiEffect> = mutableEffects.asSharedFlow()
 
     init {
         viewModelScope.launch {
-            SessionStore.session.collect { session ->
-                mutableState.update {
+            sessionRepository.session.collect { session ->
+                mutableUiState.update {
                     it.copy(
                         hasSession = session != null,
                         lookupUserIdInput = session?.userId ?: it.lookupUserIdInput,
@@ -59,38 +66,38 @@ class UserProfileViewModel @Inject constructor(
     }
 
     private fun onLookupUserIdChanged(value: String) {
-        mutableState.update { it.copy(lookupUserIdInput = value.trim(), errorMessage = null) }
+        mutableUiState.update { it.copy(lookupUserIdInput = value.trim(), errorMessage = null) }
     }
 
-    private fun onNameChanged(value: String) = mutableState.update { it.copy(nameInput = value, errorMessage = null) }
-    private fun onOwnerChanged(value: String) = mutableState.update { it.copy(ownerInput = value, errorMessage = null) }
-    private fun onContactChanged(value: String) = mutableState.update { it.copy(contactInput = value, errorMessage = null) }
-    private fun onAddressChanged(value: String) = mutableState.update { it.copy(addressInput = value, errorMessage = null) }
-    private fun onBusinessRegistrationNumberChanged(value: String) = mutableState.update {
+    private fun onNameChanged(value: String) = mutableUiState.update { it.copy(nameInput = value, errorMessage = null) }
+    private fun onOwnerChanged(value: String) = mutableUiState.update { it.copy(ownerInput = value, errorMessage = null) }
+    private fun onContactChanged(value: String) = mutableUiState.update { it.copy(contactInput = value, errorMessage = null) }
+    private fun onAddressChanged(value: String) = mutableUiState.update { it.copy(addressInput = value, errorMessage = null) }
+    private fun onBusinessRegistrationNumberChanged(value: String) = mutableUiState.update {
         it.copy(businessRegistrationNumberInput = value, errorMessage = null)
     }
-    private fun onTaxIdChanged(value: String) = mutableState.update { it.copy(taxIdInput = value, errorMessage = null) }
-    private fun onVatNumberChanged(value: String) = mutableState.update { it.copy(vatNumberInput = value, errorMessage = null) }
-    private fun onLegalAddressChanged(value: String) = mutableState.update { it.copy(legalAddressInput = value, errorMessage = null) }
+    private fun onTaxIdChanged(value: String) = mutableUiState.update { it.copy(taxIdInput = value, errorMessage = null) }
+    private fun onVatNumberChanged(value: String) = mutableUiState.update { it.copy(vatNumberInput = value, errorMessage = null) }
+    private fun onLegalAddressChanged(value: String) = mutableUiState.update { it.copy(legalAddressInput = value, errorMessage = null) }
 
     private fun loadByLookupUserId() {
         val userId = uiState.value.lookupUserIdInput
         if (userId.isBlank()) {
-            mutableState.update { it.copy(errorMessage = "User ID is required") }
+            mutableUiState.update { it.copy(errorMessage = "User ID is required") }
             return
         }
 
         viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = true, errorMessage = null) }
+            mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.getByUserId(userId)
-            mutableState.update { it.copy(isLoading = false) }
+            mutableUiState.update { it.copy(isLoading = false) }
 
             result.fold(
                 onSuccess = { profile ->
                     fillFromProfile(profile)
                 },
                 onFailure = { error ->
-                    mutableState.update { it.copy(errorMessage = error.message ?: "Failed to load profile") }
+                    mutableUiState.update { it.copy(errorMessage = error.message ?: "Failed to load profile") }
                 },
             )
         }
@@ -98,14 +105,14 @@ class UserProfileViewModel @Inject constructor(
 
     private fun loadMine() {
         viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = true, errorMessage = null) }
+            mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.getMine()
-            mutableState.update { it.copy(isLoading = false) }
+            mutableUiState.update { it.copy(isLoading = false) }
 
             result.fold(
                 onSuccess = { profile -> fillFromProfile(profile) },
                 onFailure = { error ->
-                    mutableState.update { it.copy(errorMessage = error.message ?: "Failed to load my profile") }
+                    mutableUiState.update { it.copy(errorMessage = error.message ?: "Failed to load my profile") }
                 },
             )
         }
@@ -113,9 +120,9 @@ class UserProfileViewModel @Inject constructor(
 
     private fun saveMine() {
         viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = true, errorMessage = null) }
+            mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.saveMine(currentForm())
-            mutableState.update { it.copy(isLoading = false) }
+            mutableUiState.update { it.copy(isLoading = false) }
 
             result.fold(
                 onSuccess = { profile ->
@@ -123,7 +130,7 @@ class UserProfileViewModel @Inject constructor(
                     mutableEffects.emit(UserProfileUiEffect.ShowMessage("Profile saved"))
                 },
                 onFailure = { error ->
-                    mutableState.update { it.copy(errorMessage = error.message ?: "Failed to save profile") }
+                    mutableUiState.update { it.copy(errorMessage = error.message ?: "Failed to save profile") }
                 },
             )
         }
@@ -131,9 +138,9 @@ class UserProfileViewModel @Inject constructor(
 
     private fun updateMine() {
         viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = true, errorMessage = null) }
+            mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.updateMine(currentForm())
-            mutableState.update { it.copy(isLoading = false) }
+            mutableUiState.update { it.copy(isLoading = false) }
 
             result.fold(
                 onSuccess = { profile ->
@@ -141,7 +148,7 @@ class UserProfileViewModel @Inject constructor(
                     mutableEffects.emit(UserProfileUiEffect.ShowMessage("Profile updated"))
                 },
                 onFailure = { error ->
-                    mutableState.update { it.copy(errorMessage = error.message ?: "Failed to update profile") }
+                    mutableUiState.update { it.copy(errorMessage = error.message ?: "Failed to update profile") }
                 },
             )
         }
@@ -149,13 +156,13 @@ class UserProfileViewModel @Inject constructor(
 
     private fun deleteMine() {
         viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = true, errorMessage = null) }
+            mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.deleteMine()
-            mutableState.update { it.copy(isLoading = false) }
+            mutableUiState.update { it.copy(isLoading = false) }
 
             result.fold(
                 onSuccess = { message ->
-                    mutableState.update {
+                    mutableUiState.update {
                         it.copy(
                             loadedProfile = null,
                             nameInput = "",
@@ -171,14 +178,14 @@ class UserProfileViewModel @Inject constructor(
                     mutableEffects.emit(UserProfileUiEffect.ShowMessage(message.ifBlank { "Profile deleted" }))
                 },
                 onFailure = { error ->
-                    mutableState.update { it.copy(errorMessage = error.message ?: "Failed to delete profile") }
+                    mutableUiState.update { it.copy(errorMessage = error.message ?: "Failed to delete profile") }
                 },
             )
         }
     }
 
     private fun fillFromProfile(profile: UserProfile) {
-        mutableState.update {
+        mutableUiState.update {
             it.copy(
                 loadedProfile = profile,
                 lookupUserIdInput = profile.userId,

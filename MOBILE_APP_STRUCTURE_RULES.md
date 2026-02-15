@@ -170,3 +170,11 @@ Wiring files must not become implementation containers.
 - ViewModels must use constructor injection only; they must not instantiate repositories/gateways/services directly and must not use service-locator objects (for example, `ApiClient.*`) as defaults.
 - External systems (network, storage, auth/session, analytics) must be replaceable through interface bindings.
 - Rewriting one implementation (for example, network stack or local persistence) must not require call-site rewrites across domains.
+
+## 18. ViewModel Action and Effect Rule
+- Each screen ViewModel must expose a single public behavior entrypoint: `onAction(action: UiAction)`.
+- `UiState` must be immutable data classes only; UI renders from state only.
+- `UiAction` must model user intent only (button clicks, text input changes, retries, refresh).
+- Logic handlers (for example `login`, `loadUsers`, `saveProfile`) must be `private`; they are never called directly by UI/wiring code.
+- One-shot operations (navigation, snackbars/toasts, haptics, external intents) must be modeled as `UiEffect`, not stored in persistent `UiState`.
+- `UiEffect` streams must be non-replaying and buffered to avoid dropped/blocked emissions during lifecycle collector churn.

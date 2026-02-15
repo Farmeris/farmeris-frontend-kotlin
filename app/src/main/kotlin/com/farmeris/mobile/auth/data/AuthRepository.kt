@@ -8,13 +8,14 @@ import com.farmeris.mobile.auth.model.LoginRequestDto
 import com.farmeris.mobile.auth.model.RegisterRequestDto
 import com.farmeris.mobile.auth.model.toSession
 import com.farmeris.mobile.core.serialization.JsonCodec
-import com.farmeris.mobile.core.session.SessionStore
+import com.farmeris.mobile.core.session.SessionRepository
 import kotlinx.serialization.decodeFromString
 import retrofit2.HttpException
 import javax.inject.Inject
 
 class AuthRepository @Inject constructor(
     private val authApi: AuthApi,
+    private val sessionRepository: SessionRepository,
 ) : AuthGateway {
     private val json = JsonCodec.json
 
@@ -29,7 +30,7 @@ class AuthRepository @Inject constructor(
             )
 
             val session = response.toSession()
-            SessionStore.save(session)
+            sessionRepository.save(session)
 
             if (session.csrfToken.isBlank()) {
                 refreshCsrfToken().getOrThrow()
@@ -59,7 +60,7 @@ class AuthRepository @Inject constructor(
             )
 
             val session = response.toSession()
-            SessionStore.save(session)
+            sessionRepository.save(session)
 
             if (session.csrfToken.isBlank()) {
                 refreshCsrfToken().getOrThrow()
@@ -74,7 +75,7 @@ class AuthRepository @Inject constructor(
     override
     suspend fun refreshCsrfToken(): Result<AuthSession> {
         return runCatching {
-            val currentSession = SessionStore.snapshot()
+            val currentSession = sessionRepository.snapshot()
                 ?: throw IllegalStateException("Login required before requesting CSRF token")
 
             val csrfToken = authApi.getCsrfToken().use { responseBody ->
@@ -84,7 +85,7 @@ class AuthRepository @Inject constructor(
                 throw IllegalStateException("Backend returned empty CSRF token")
             }
             val updatedSession = currentSession.copy(csrfToken = csrfToken)
-            SessionStore.save(updatedSession)
+            sessionRepository.save(updatedSession)
             updatedSession
         }.recoverCatching { error ->
             throw mapError(error)
@@ -95,11 +96,10 @@ class AuthRepository @Inject constructor(
     suspend fun logout(): Result<Unit> {
         return runCatching {
             authApi.logout()
+            sessionRepository.clear()
             Unit
         }.recoverCatching { error ->
             throw mapError(error)
-        }.onSuccess {
-            SessionStore.clear()
         }
     }
 

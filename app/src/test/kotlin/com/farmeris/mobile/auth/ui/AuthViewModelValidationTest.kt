@@ -2,11 +2,9 @@ package com.farmeris.mobile.auth.ui
 
 import com.farmeris.mobile.auth.data.AuthGateway
 import com.farmeris.mobile.auth.model.AuthSession
-import com.farmeris.mobile.core.session.SessionStore
+import com.farmeris.mobile.testing.FakeSessionRepository
 import com.farmeris.mobile.testing.MainDispatcherRule
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -14,19 +12,12 @@ class AuthViewModelValidationTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    @Before
-    fun setUp() {
-        SessionStore.clear()
-    }
-
-    @After
-    fun tearDown() {
-        SessionStore.clear()
-    }
-
     @Test
     fun login_withBlankLogin_showsValidationError() {
-        val viewModel = AuthViewModel(repository = NoopAuthGateway)
+        val viewModel = AuthViewModel(
+            repository = NoopAuthGateway,
+            sessionRepository = FakeSessionRepository(),
+        )
         viewModel.onAction(AuthUiAction.LoginInputChanged(""))
         viewModel.onAction(AuthUiAction.LoginPasswordInputChanged("StrongPass123"))
 
@@ -37,7 +28,10 @@ class AuthViewModelValidationTest {
 
     @Test
     fun login_withShortPassword_showsValidationError() {
-        val viewModel = AuthViewModel(repository = NoopAuthGateway)
+        val viewModel = AuthViewModel(
+            repository = NoopAuthGateway,
+            sessionRepository = FakeSessionRepository(),
+        )
         viewModel.onAction(AuthUiAction.LoginInputChanged("alice@example.com"))
         viewModel.onAction(AuthUiAction.LoginPasswordInputChanged("short"))
 
@@ -48,7 +42,10 @@ class AuthViewModelValidationTest {
 
     @Test
     fun register_withInvalidEmail_showsValidationError() {
-        val viewModel = AuthViewModel(repository = NoopAuthGateway)
+        val viewModel = AuthViewModel(
+            repository = NoopAuthGateway,
+            sessionRepository = FakeSessionRepository(),
+        )
         viewModel.onAction(AuthUiAction.RegisterUsernameChanged("alice"))
         viewModel.onAction(AuthUiAction.RegisterEmailChanged("invalid-email"))
         viewModel.onAction(AuthUiAction.RegisterPasswordChanged("StrongPass123"))
@@ -61,7 +58,10 @@ class AuthViewModelValidationTest {
 
     @Test
     fun register_withMismatchedPasswordConfirmation_showsValidationError() {
-        val viewModel = AuthViewModel(repository = NoopAuthGateway)
+        val viewModel = AuthViewModel(
+            repository = NoopAuthGateway,
+            sessionRepository = FakeSessionRepository(),
+        )
         viewModel.onAction(AuthUiAction.RegisterUsernameChanged("alice"))
         viewModel.onAction(AuthUiAction.RegisterEmailChanged("alice@example.com"))
         viewModel.onAction(AuthUiAction.RegisterPasswordChanged("StrongPass123"))

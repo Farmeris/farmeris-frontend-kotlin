@@ -5,10 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.farmeris.mobile.admin.data.AdminRepository
 import com.farmeris.mobile.core.rbac.RbacPolicy
 import com.farmeris.mobile.core.rbac.UserRole
-import com.farmeris.mobile.core.session.SessionStore
+import com.farmeris.mobile.core.session.SessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,20 +22,25 @@ import javax.inject.Inject
 @HiltViewModel
 class AdminViewModel @Inject constructor(
     private val repository: AdminRepository,
+    private val sessionRepository: SessionRepository,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(AdminUiState())
-    val uiState: StateFlow<AdminUiState> = mutableState.asStateFlow()
+    private val mutableUiState = MutableStateFlow(AdminUiState())
+    val uiState: StateFlow<AdminUiState> = mutableUiState.asStateFlow()
 
-    private val mutableEffects = MutableSharedFlow<AdminUiEffect>()
-    val effects = mutableEffects.asSharedFlow()
+    private val mutableEffects = MutableSharedFlow<AdminUiEffect>(
+        replay = 0,
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val effects: SharedFlow<AdminUiEffect> = mutableEffects.asSharedFlow()
 
     init {
         viewModelScope.launch {
-            SessionStore.session.collect { session ->
+            sessionRepository.session.collect { session ->
                 val role = UserRole.fromWireValue(session?.role)
                 val hasAdminAccess = RbacPolicy.canAccessAdmin(role)
 
-                mutableState.update { current ->
+                mutableUiState.update { current ->
                     current.copy(
                         hasAdminAccess = hasAdminAccess,
                         currentRole = role,
@@ -56,12 +63,12 @@ class AdminViewModel @Inject constructor(
     private fun loadUsers() {
         val current = uiState.value
         if (!current.hasAdminAccess) {
-            mutableState.update { it.copy(errorMessage = "Admin scope is required") }
+            mutableUiState.update { it.copy(errorMessage = "Admin scope is required") }
             return
         }
 
         viewModelScope.launch {
-            mutableState.update {
+            mutableUiState.update {
                 it.copy(
                     isLoading = true,
                     errorMessage = null,
@@ -72,7 +79,7 @@ class AdminViewModel @Inject constructor(
             val result = repository.listAllUsers()
             result.fold(
                 onSuccess = { users ->
-                    mutableState.update {
+                    mutableUiState.update {
                         it.copy(
                             isLoading = false,
                             users = users,
@@ -81,7 +88,7 @@ class AdminViewModel @Inject constructor(
                     }
                 },
                 onFailure = { error ->
-                    mutableState.update {
+                    mutableUiState.update {
                         it.copy(
                             isLoading = false,
                             errorMessage = error.message ?: "Failed to load users",
@@ -95,18 +102,18 @@ class AdminViewModel @Inject constructor(
     private fun promoteBuyerToSeller(userId: String) {
         val current = uiState.value
         if (!current.hasAdminAccess) {
-            mutableState.update { it.copy(errorMessage = "Admin scope is required") }
+            mutableUiState.update { it.copy(errorMessage = "Admin scope is required") }
             return
         }
 
         if (!isValidUuid(userId)) {
-            mutableState.update { it.copy(errorMessage = "User ID must be a valid UUID") }
+            mutableUiState.update { it.copy(errorMessage = "User ID must be a valid UUID") }
             return
         }
 
         val target = current.users.firstOrNull { it.id == userId }
         if (target == null) {
-            mutableState.update { it.copy(errorMessage = "Selected user not found") }
+            mutableUiState.update { it.copy(errorMessage = "Selected user not found") }
             return
         }
 
@@ -118,7 +125,7 @@ class AdminViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            mutableState.update {
+            mutableUiState.update {
                 it.copy(
                     promotingUserId = userId,
                     errorMessage = null,
@@ -128,7 +135,7 @@ class AdminViewModel @Inject constructor(
             val result = repository.verifySeller(userId)
             result.fold(
                 onSuccess = { message ->
-                    mutableState.update { state ->
+                    mutableUiState.update { state ->
                         state.copy(
                             promotingUserId = null,
                             users = state.users.map { user ->
@@ -143,7 +150,7 @@ class AdminViewModel @Inject constructor(
                     mutableEffects.emit(AdminUiEffect.ShowMessage(message.ifBlank { "User promoted to seller" }))
                 },
                 onFailure = { error ->
-                    mutableState.update {
+                    mutableUiState.update {
                         it.copy(
                             promotingUserId = null,
                             errorMessage = error.message ?: "Failed to promote user",

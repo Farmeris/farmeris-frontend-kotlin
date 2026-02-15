@@ -1,10 +1,10 @@
 package com.farmeris.mobile
 
+import android.content.Context
 import android.view.View
 import android.widget.Button
 import androidx.test.core.app.ApplicationProvider
-import com.farmeris.mobile.core.session.SessionStore
-import org.junit.After
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -19,13 +19,13 @@ import org.robolectric.annotation.Config
 class MainActivitySmokeTest {
     @Before
     fun setUp() {
-        SessionStore.initialize(ApplicationProvider.getApplicationContext())
-        SessionStore.clear()
-    }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.deleteSharedPreferences("farmeris_session_store")
 
-    @After
-    fun tearDown() {
-        SessionStore.clear()
+        val dataStoreDir = File(context.filesDir, "datastore")
+        dataStoreDir.listFiles()
+            ?.filter { file -> file.name.startsWith("farmeris_session_datastore") }
+            ?.forEach { file -> file.delete() }
     }
 
     @Test

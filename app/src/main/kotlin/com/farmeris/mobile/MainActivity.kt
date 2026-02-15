@@ -14,7 +14,6 @@ import com.farmeris.mobile.admin.ui.AdminViewModel
 import com.farmeris.mobile.auth.oauth.GoogleOAuthActivity
 import com.farmeris.mobile.auth.ui.AuthSectionUi
 import com.farmeris.mobile.auth.ui.AuthViewModel
-import com.farmeris.mobile.core.session.SessionStore
 import com.farmeris.mobile.navigation.MainMenuViewModel
 import com.farmeris.mobile.navigation.MainNavigationUi
 import com.farmeris.mobile.orchestration.MainActionBinder
@@ -98,7 +97,7 @@ class MainActivity : AppCompatActivity() {
             viewerPort = productFlowViewerPort,
             ownerPort = productFlowOwnerPort,
             menuPort = productFlowMenuPort,
-            currentUserIdProvider = { SessionStore.snapshot()?.userId },
+            currentUserIdProvider = { authViewModel.uiState.value.session?.userId },
             showNotice = ::showNotice,
         )
     }

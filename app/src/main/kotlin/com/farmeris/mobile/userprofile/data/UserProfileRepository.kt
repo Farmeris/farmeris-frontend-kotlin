@@ -2,7 +2,7 @@ package com.farmeris.mobile.userprofile.data
 
 import com.farmeris.mobile.auth.model.ErrorResponseDto
 import com.farmeris.mobile.core.serialization.JsonCodec
-import com.farmeris.mobile.core.session.SessionStore
+import com.farmeris.mobile.core.session.SessionRepository
 import com.farmeris.mobile.userprofile.api.UserProfileApi
 import com.farmeris.mobile.userprofile.model.UserProfile
 import com.farmeris.mobile.userprofile.model.UserProfileForm
@@ -14,6 +14,7 @@ import javax.inject.Inject
 
 class UserProfileRepository @Inject constructor(
     private val api: UserProfileApi,
+    private val sessionRepository: SessionRepository,
 ) {
     private val json = JsonCodec.json
 
@@ -26,7 +27,7 @@ class UserProfileRepository @Inject constructor(
     }
 
     suspend fun getMine(): Result<UserProfile> {
-        val session = SessionStore.snapshot()
+        val session = sessionRepository.snapshot()
             ?: return Result.failure(IllegalStateException("Login required"))
 
         return getByUserId(session.userId)

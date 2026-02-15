@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.farmeris.mobile.core.rbac.RbacPolicy
 import com.farmeris.mobile.core.rbac.UserRole
-import com.farmeris.mobile.core.session.SessionStore
+import com.farmeris.mobile.core.session.SessionRepository
 import com.farmeris.mobile.products.model.CreateProductRequestDto
 import com.farmeris.mobile.products.model.CreateProductTagRequestDto
 import com.farmeris.mobile.products.model.ProductUploadImage
@@ -12,8 +12,10 @@ import com.farmeris.mobile.products.model.UpdateProductRequestDto
 import com.farmeris.mobile.products.owner.data.OwnerProductsGateway
 import com.farmeris.mobile.products.owner.model.OwnerManagedProduct
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,17 +27,22 @@ import javax.inject.Inject
 @HiltViewModel
 class OwnerProductsViewModel @Inject constructor(
     private val repository: OwnerProductsGateway,
+    private val sessionRepository: SessionRepository,
 ) : ViewModel() {
 
     private val mutableUiState = MutableStateFlow(OwnerProductsUiState())
     val uiState: StateFlow<OwnerProductsUiState> = mutableUiState.asStateFlow()
 
-    private val mutableEffects = MutableSharedFlow<OwnerProductsUiEffect>()
-    val effects = mutableEffects.asSharedFlow()
+    private val mutableEffects = MutableSharedFlow<OwnerProductsUiEffect>(
+        replay = 0,
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val effects: SharedFlow<OwnerProductsUiEffect> = mutableEffects.asSharedFlow()
 
     init {
         viewModelScope.launch {
-            SessionStore.session.collect { session ->
+            sessionRepository.session.collect { session ->
                 val role = UserRole.fromWireValue(session?.role)
                 mutableUiState.update {
                     it.copy(canCreateProduct = RbacPolicy.canCreateProduct(role))

@@ -1,22 +1,24 @@
 package com.farmeris.mobile.core.network
 
-import com.farmeris.mobile.core.session.SessionStore
+import com.farmeris.mobile.core.session.SessionRepository
 import okhttp3.Interceptor
 import okhttp3.Response
 import javax.inject.Inject
 
-class AuthHeadersInterceptor @Inject constructor() : Interceptor {
+class AuthHeadersInterceptor @Inject constructor(
+    private val sessionRepository: SessionRepository,
+) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val currentSession = SessionStore.snapshot()
+        val currentSession = sessionRepository.snapshot()
         val request = chain.request()
         val requestBuilder = request.newBuilder()
 
         if (!currentSession?.jwtToken.isNullOrBlank()) {
-            requestBuilder.header("Authorization", "Bearer ${currentSession?.jwtToken}")
+            requestBuilder.header("Authorization", "Bearer ${currentSession.jwtToken}")
         }
 
         if (!currentSession?.csrfToken.isNullOrBlank()) {
-            val csrfToken = currentSession!!.csrfToken
+            val csrfToken = currentSession.csrfToken
             requestBuilder.header("X-CSRF-Token", csrfToken)
 
             val existingCookieHeader = request.header("Cookie")

@@ -2,6 +2,8 @@ package com.farmeris.mobile.di
 
 import com.farmeris.mobile.auth.data.AuthGateway
 import com.farmeris.mobile.auth.data.AuthRepository
+import com.farmeris.mobile.core.session.DataStoreSessionRepository
+import com.farmeris.mobile.core.session.SessionRepository
 import com.farmeris.mobile.products.owner.data.OwnerProductsGateway
 import com.farmeris.mobile.products.owner.data.OwnerProductsRepository
 import com.farmeris.mobile.products.viewer.data.ViewerProductsGateway
@@ -26,4 +28,8 @@ abstract class RepositoryBindingsModule {
     @Binds
     @Singleton
     abstract fun bindOwnerProductsGateway(repository: OwnerProductsRepository): OwnerProductsGateway
+
+    @Binds
+    @Singleton
+    abstract fun bindSessionRepository(repository: DataStoreSessionRepository): SessionRepository
 }

@@ -1,19 +1,17 @@
 package com.farmeris.mobile.products.owner.ui
 
 import com.farmeris.mobile.auth.model.AuthSession
-import com.farmeris.mobile.core.session.SessionStore
 import com.farmeris.mobile.products.model.CreateProductRequestDto
 import com.farmeris.mobile.products.model.ProductUploadImage
 import com.farmeris.mobile.products.model.UpdateProductRequestDto
 import com.farmeris.mobile.products.owner.data.OwnerProductsGateway
 import com.farmeris.mobile.products.owner.model.OwnerManagedProduct
 import com.farmeris.mobile.products.owner.model.OwnerManagedProductImage
+import com.farmeris.mobile.testing.FakeSessionRepository
 import com.farmeris.mobile.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -22,19 +20,12 @@ class OwnerProductsViewModelValidationTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    @Before
-    fun setUp() {
-        SessionStore.clear()
-    }
-
-    @After
-    fun tearDown() {
-        SessionStore.clear()
-    }
-
     @Test
     fun createProduct_withoutSellerRole_showsRoleError() {
-        val viewModel = OwnerProductsViewModel(repository = NoopOwnerProductsGateway)
+        val viewModel = OwnerProductsViewModel(
+            repository = NoopOwnerProductsGateway,
+            sessionRepository = FakeSessionRepository(),
+        )
 
         viewModel.onAction(
             OwnerProductsUiAction.CreateProduct(
@@ -51,7 +42,8 @@ class OwnerProductsViewModelValidationTest {
 
     @Test
     fun saveManagedProductDetails_withSellerRoleButNoLoadedProduct_showsMissingProductError() = runTest(mainDispatcherRule.dispatcher) {
-        SessionStore.save(
+        val sessionRepository = FakeSessionRepository()
+        sessionRepository.save(
             AuthSession(
                 userId = "user-1",
                 username = "seller",
@@ -63,7 +55,10 @@ class OwnerProductsViewModelValidationTest {
             ),
         )
 
-        val viewModel = OwnerProductsViewModel(repository = NoopOwnerProductsGateway)
+        val viewModel = OwnerProductsViewModel(
+            repository = NoopOwnerProductsGateway,
+            sessionRepository = sessionRepository,
+        )
         testScheduler.advanceUntilIdle()
 
         viewModel.onAction(OwnerProductsUiAction.SaveManagedProductDetails)
@@ -73,7 +68,10 @@ class OwnerProductsViewModelValidationTest {
 
     @Test
     fun setCardImageFromGallery_withoutLoadedProduct_showsMissingProductError() {
-        val viewModel = OwnerProductsViewModel(repository = NoopOwnerProductsGateway)
+        val viewModel = OwnerProductsViewModel(
+            repository = NoopOwnerProductsGateway,
+            sessionRepository = FakeSessionRepository(),
+        )
 
         viewModel.onAction(OwnerProductsUiAction.SetCardImageFromGallery(imageId = "image-1"))
 

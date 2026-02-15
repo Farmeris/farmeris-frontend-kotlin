@@ -3,10 +3,12 @@ package com.farmeris.mobile.auth.ui
 import com.farmeris.mobile.auth.data.AuthGateway
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.farmeris.mobile.core.session.SessionStore
+import com.farmeris.mobile.core.session.SessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,17 +19,22 @@ import javax.inject.Inject
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val repository: AuthGateway,
+    private val sessionRepository: SessionRepository,
 ) : ViewModel() {
 
     private val mutableUiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = mutableUiState.asStateFlow()
 
-    private val mutableEffects = MutableSharedFlow<AuthUiEffect>()
-    val effects = mutableEffects.asSharedFlow()
+    private val mutableEffects = MutableSharedFlow<AuthUiEffect>(
+        replay = 0,
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val effects: SharedFlow<AuthUiEffect> = mutableEffects.asSharedFlow()
 
     init {
         viewModelScope.launch {
-            SessionStore.session.collect { session ->
+            sessionRepository.session.collect { session ->
                 mutableUiState.update { it.copy(session = session) }
             }
         }

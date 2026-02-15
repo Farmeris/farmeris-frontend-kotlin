@@ -13,12 +13,18 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.lifecycle.lifecycleScope
 import com.farmeris.mobile.BuildConfig
 import com.farmeris.mobile.R
 import com.farmeris.mobile.auth.model.AuthResponseDto
 import com.farmeris.mobile.auth.model.toSession
 import com.farmeris.mobile.core.serialization.JsonCodec
-import com.farmeris.mobile.core.session.SessionStore
+import com.farmeris.mobile.core.session.SessionRepository
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 
 class GoogleOAuthActivity : AppCompatActivity() {
@@ -120,10 +126,20 @@ class GoogleOAuthActivity : AppCompatActivity() {
                 return@evaluateJavascript
             }
 
-            SessionStore.save(session)
-            setResult(Activity.RESULT_OK)
-            finish()
+            lifecycleScope.launch {
+                sessionRepository().save(session)
+                setResult(Activity.RESULT_OK)
+                finish()
+            }
         }
+    }
+
+    private fun sessionRepository(): SessionRepository {
+        val entryPoint = EntryPointAccessors.fromApplication(
+            applicationContext,
+            SessionRepositoryEntryPoint::class.java,
+        )
+        return entryPoint.sessionRepository()
     }
 
     private fun decodeJsString(rawJavascriptValue: String): String {
@@ -149,4 +165,10 @@ class GoogleOAuthActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_ERROR_MESSAGE = "extra_error_message"
     }
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+private interface SessionRepositoryEntryPoint {
+    fun sessionRepository(): SessionRepository
 }

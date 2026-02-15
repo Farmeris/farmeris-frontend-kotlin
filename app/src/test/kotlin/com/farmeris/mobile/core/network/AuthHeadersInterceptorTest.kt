@@ -1,8 +1,9 @@
 package com.farmeris.mobile.core.network
 
 import com.farmeris.mobile.auth.model.AuthSession
-import com.farmeris.mobile.core.session.SessionStore
+import com.farmeris.mobile.testing.FakeSessionRepository
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.test.runTest
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Connection
@@ -13,27 +14,17 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Timeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 
 class AuthHeadersInterceptorTest {
-    @Before
-    fun setUp() {
-        SessionStore.clear()
-    }
-
-    @After
-    fun tearDown() {
-        SessionStore.clear()
-    }
-
     @Test
     fun intercept_withoutSession_doesNotInjectAuthHeaders() {
-        val interceptor = AuthHeadersInterceptor()
+        val interceptor = AuthHeadersInterceptor(
+            sessionRepository = FakeSessionRepository(),
+        )
         val chain = RecordingChain(
             Request.Builder()
                 .url("http://localhost/test")
@@ -50,8 +41,9 @@ class AuthHeadersInterceptorTest {
     }
 
     @Test
-    fun intercept_withSession_injectsJwtAndCsrfAndMergesCookie() {
-        SessionStore.save(
+    fun intercept_withSession_injectsJwtAndCsrfAndMergesCookie() = runTest {
+        val sessionRepository = FakeSessionRepository()
+        sessionRepository.save(
             AuthSession(
                 userId = "user-1",
                 username = "alice",
@@ -63,7 +55,9 @@ class AuthHeadersInterceptorTest {
             ),
         )
 
-        val interceptor = AuthHeadersInterceptor()
+        val interceptor = AuthHeadersInterceptor(
+            sessionRepository = sessionRepository,
+        )
         val chain = RecordingChain(
             Request.Builder()
                 .url("http://localhost/test")
