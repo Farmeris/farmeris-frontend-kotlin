@@ -4,7 +4,7 @@
     <string name="main_menu_title">Main Menu</string>
     <string name="menu_auth_button">Auth</string>
     <string name="menu_products_button">Products</string>
-    <string name="menu_user_profile_button">User Profile</string>
+    <string name="menu_user_profile_button">Users</string>
     <string name="menu_admin_button">Admin</string>
     <string name="auth_title">Auth</string>
     <string name="auth_subtitle">Login/register with backend JSON API and keep an active session.</string>
@@ -41,7 +41,8 @@
     <string name="products_create_tag_price_label">Tag price (optional)</string>
     <string name="open_product_create_button">Create New Product</string>
     <string name="open_my_products_manage_button">Manage My Products</string>
-    <string name="products_create_back_button">Back To Products</string>
+    <string name="user_profile_manage_products_view_mode_button">View Profile</string>
+    <string name="products_create_back_button">Back To Profile</string>
     <string name="products_create_button">Create Product</string>
     <string name="products_create_next_step_hint">After creation, you will continue to the product management page.</string>
     <string name="products_manage_title">Manage Product</string>
@@ -83,13 +84,13 @@
     <string name="product_detail_image_content_description_format">Product image %1$d</string>
     <string name="notice_title">Notice</string>
 
-    <string name="user_profile_title">User Profile</string>
-    <string name="user_profile_subtitle">Browse seller profiles, open one to view details and products, and edit your own profile.</string>
+    <string name="user_profile_title">Users</string>
+    <string name="user_profile_subtitle">Browse seller profiles, open one to view details and products, and manage your own profile.</string>
     <string name="user_profile_profile_section_title">Profile</string>
     <string name="user_profile_user_id_format">User ID: %1$s</string>
     <string name="user_profile_edit_section_title">Edit Profile</string>
     <string name="user_profile_edit_button">Edit My Profile</string>
-    <string name="user_profile_cancel_edit_button">Cancel Edit</string>
+    <string name="user_profile_cancel_edit_button">View Profile</string>
     <string name="user_profile_back_to_list_button">Back To Seller Profiles</string>
     <string name="user_profile_search_label">Search Seller Profiles</string>
     <string name="user_profile_load_my_button">Load My Profile</string>
@@ -99,6 +100,7 @@
     <string name="user_profile_view_profile_button">View Profile</string>
     <string name="user_profile_profile_unavailable">Detailed profile is unavailable for this seller.</string>
     <string name="user_profile_products_title">Products By This Seller</string>
+    <string name="user_profile_manage_product_indicator_label">Edit</string>
     <string name="user_profile_no_products_found">This seller has no products.</string>
     <string name="user_profile_name_label">Name</string>
     <string name="user_profile_owner_label">Owner</string>

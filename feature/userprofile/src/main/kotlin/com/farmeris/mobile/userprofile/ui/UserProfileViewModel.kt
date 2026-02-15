@@ -41,11 +41,13 @@ class UserProfileViewModel @Inject constructor(
             sessionRepository.session.collect { session ->
                 mutableUiState.update {
                     val sessionUserId = session?.userId
-                    val isOwnerOfLoadedProfile = sessionUserId != null && it.loadedProfile?.userId == sessionUserId
+                    val targetUserId = it.loadedProfile?.userId ?: it.selectedSeller?.userId
+                    val isOwnerContext = sessionUserId != null && targetUserId == sessionUserId
                     it.copy(
                         hasSession = session != null,
                         sessionUserId = sessionUserId,
-                        isEditMode = it.isEditMode && isOwnerOfLoadedProfile,
+                        isEditMode = it.isEditMode && isOwnerContext,
+                        isManageProductsMode = it.isManageProductsMode && isOwnerContext && !it.isEditMode,
                     )
                 }
             }
@@ -69,6 +71,8 @@ class UserProfileViewModel @Inject constructor(
             UserProfileUiAction.LoadMine -> loadMine()
             UserProfileUiAction.EnterEditMode -> enterEditMode()
             UserProfileUiAction.CancelEditMode -> cancelEditMode()
+            UserProfileUiAction.EnterManageProductsMode -> enterManageProductsMode()
+            UserProfileUiAction.ExitManageProductsMode -> exitManageProductsMode()
             UserProfileUiAction.SaveMine -> saveMine()
             UserProfileUiAction.UpdateMine -> updateMine()
             UserProfileUiAction.DeleteMine -> deleteMine()
@@ -141,6 +145,7 @@ class UserProfileViewModel @Inject constructor(
                     ),
                 loadedProfile = null,
                 isEditMode = false,
+                isManageProductsMode = false,
                 errorMessage = null,
             )
         }
@@ -193,6 +198,7 @@ class UserProfileViewModel @Inject constructor(
                     loadedProfile = null,
                     selectedSeller = selectedSeller,
                     isEditMode = false,
+                    isManageProductsMode = false,
                     nameInput = "",
                     ownerInput = "",
                     contactInput = "",
@@ -219,7 +225,8 @@ class UserProfileViewModel @Inject constructor(
                         mutableUiState.update {
                             it.copy(
                                 errorMessage = null,
-                                isEditMode = true,
+                                isEditMode = false,
+                                isManageProductsMode = false,
                             )
                         }
                         loadSellerProducts(sessionUserId)
@@ -278,7 +285,13 @@ class UserProfileViewModel @Inject constructor(
             return
         }
 
-        mutableUiState.update { it.copy(isEditMode = true, errorMessage = null) }
+        mutableUiState.update {
+            it.copy(
+                isEditMode = true,
+                isManageProductsMode = false,
+                errorMessage = null,
+            )
+        }
     }
 
     private fun cancelEditMode() {
@@ -287,6 +300,7 @@ class UserProfileViewModel @Inject constructor(
             mutableUiState.update {
                 it.copy(
                     isEditMode = false,
+                    isManageProductsMode = false,
                     errorMessage = null,
                 )
             }
@@ -296,6 +310,7 @@ class UserProfileViewModel @Inject constructor(
         mutableUiState.update {
             it.copy(
                 isEditMode = false,
+                isManageProductsMode = false,
                 nameInput = profile.name,
                 ownerInput = profile.owner,
                 contactInput = profile.contact,
@@ -423,9 +438,30 @@ class UserProfileViewModel @Inject constructor(
                 legalAddressInput = profile.legalAddress,
                 errorMessage = null,
                 isEditMode = false,
+                isManageProductsMode = false,
                 selectedSeller = selectedSeller,
             )
         }
+    }
+
+    private fun enterManageProductsMode() {
+        val current = uiState.value
+        if (!canEditCurrentProfile(current)) {
+            mutableUiState.update { it.copy(errorMessage = "Only profile owner can manage products here") }
+            return
+        }
+
+        mutableUiState.update {
+            it.copy(
+                isManageProductsMode = true,
+                isEditMode = false,
+                errorMessage = null,
+            )
+        }
+    }
+
+    private fun exitManageProductsMode() {
+        mutableUiState.update { it.copy(isManageProductsMode = false, errorMessage = null) }
     }
 
     private fun currentForm(): UserProfileForm {

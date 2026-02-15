@@ -71,7 +71,7 @@ class ProductFlowCoordinatorTest {
             viewer.calls,
         )
         assertEquals(listOf("loadManagedProduct:product-1"), owner.calls)
-        assertEquals(listOf("openProductManage"), menu.calls)
+        assertEquals(listOf("openProducts", "openProductManage"), menu.calls)
     }
 
     @Test
@@ -208,7 +208,7 @@ class ProductFlowCoordinatorTest {
             viewer.calls,
         )
         assertEquals(listOf("loadManagedProduct:product-11"), owner.calls)
-        assertEquals(listOf("openProductManage"), menu.calls)
+        assertEquals(listOf("openProducts", "openProductManage"), menu.calls)
     }
 
     @Test

@@ -18,9 +18,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -70,7 +73,7 @@ fun MainScreen(
     onAuthAction: (AuthUiAction) -> Unit,
     onLoadAllProducts: () -> Unit,
     onOpenProductCreate: () -> Unit,
-    onOpenMyProductsManage: () -> Unit,
+    onOpenOwnedProductManage: (String) -> Unit,
     onProductSelected: (String) -> Unit,
     onCreateBack: () -> Unit,
     onManagePreview: () -> Unit,
@@ -78,9 +81,7 @@ fun MainScreen(
     onUploadGallery: () -> Unit,
     onUploadCard: () -> Unit,
     onDetailBack: () -> Unit,
-    onOpenSellerProducts: (String) -> Unit,
     onOpenSellerProductDetail: (String, String) -> Unit,
-    onOpenOwnedProductManage: (String) -> Unit,
     onOpenUserProfileDetail: () -> Unit,
     onUserProfileDetailBack: () -> Unit,
     onOwnerAction: (OwnerProductsUiAction) -> Unit,
@@ -145,9 +146,7 @@ fun MainScreen(
 
             MainDestination.PRODUCTS -> ProductsScreen(
                 viewerState = viewerState,
-                ownerState = ownerState,
                 onLoadAllProducts = onLoadAllProducts,
-                onOpenProductCreate = onOpenProductCreate,
                 onProductSelected = onProductSelected,
             )
 
@@ -181,10 +180,10 @@ fun MainScreen(
 
             MainDestination.USER_PROFILE_DETAIL -> UserProfileDetailScreen(
                 state = userProfileState,
-                onOpenSellerProducts = onOpenSellerProducts,
+                canCreateProduct = ownerState.canCreateProduct,
                 onOpenSellerProductDetail = onOpenSellerProductDetail,
                 onOpenOwnedProductManage = onOpenOwnedProductManage,
-                onOpenMyProductsManage = onOpenMyProductsManage,
+                onOpenProductCreate = onOpenProductCreate,
                 onAction = onUserProfileAction,
                 onBack = onUserProfileDetailBack,
             )
@@ -344,9 +343,7 @@ private fun AuthScreen(
 @Composable
 private fun ProductsScreen(
     viewerState: ViewerProductsUiState,
-    ownerState: OwnerProductsUiState,
     onLoadAllProducts: () -> Unit,
-    onOpenProductCreate: () -> Unit,
     onProductSelected: (String) -> Unit,
 ) {
     Column(
@@ -355,16 +352,6 @@ private fun ProductsScreen(
     ) {
         Text(stringResource(R.string.products_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.products_subtitle), style = MaterialTheme.typography.bodyMedium)
-
-        if (ownerState.canCreateProduct) {
-            Button(
-                onClick = onOpenProductCreate,
-                enabled = !ownerState.isCreateLoading,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.open_product_create_button))
-            }
-        }
 
         Button(
             onClick = onLoadAllProducts,
@@ -800,10 +787,10 @@ private fun UserProfileScreen(
 @Composable
 private fun UserProfileDetailScreen(
     state: UserProfileUiState,
-    onOpenSellerProducts: (String) -> Unit,
+    canCreateProduct: Boolean,
     onOpenSellerProductDetail: (String, String) -> Unit,
     onOpenOwnedProductManage: (String) -> Unit,
-    onOpenMyProductsManage: () -> Unit,
+    onOpenProductCreate: () -> Unit,
     onAction: (UserProfileUiAction) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -811,8 +798,8 @@ private fun UserProfileDetailScreen(
     val loadedProfile = state.loadedProfile
     val selectedSellerUserId = loadedProfile?.userId ?: selectedSeller?.userId
     val isViewingOwnProfile = selectedSellerUserId != null && selectedSellerUserId == state.sessionUserId
-    val isOwnerOfLoadedProfile = loadedProfile != null && isViewingOwnProfile
     val canEditProfile = isViewingOwnProfile && !state.isLoading
+    val isManagingOwnProducts = isViewingOwnProfile && state.isManageProductsMode && !state.isEditMode
 
     Column(
         modifier = Modifier
@@ -840,100 +827,146 @@ private fun UserProfileDetailScreen(
         }
         ErrorText(state.errorMessage)
 
-        Text(
-            text = stringResource(R.string.user_profile_profile_section_title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            text = stringResource(R.string.user_profile_user_id_format, selectedSellerUserId),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        if (loadedProfile == null) {
-            if (!isViewingOwnProfile) {
-                Text(
-                    text = stringResource(R.string.user_profile_profile_unavailable),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        } else {
-            UserProfileFieldText(
-                label = stringResource(R.string.user_profile_name_label),
-                value = loadedProfile.name,
-            )
-            UserProfileFieldText(
-                label = stringResource(R.string.user_profile_owner_label),
-                value = loadedProfile.owner,
-            )
-            UserProfileFieldText(
-                label = stringResource(R.string.user_profile_contact_label),
-                value = loadedProfile.contact,
-            )
-            UserProfileFieldText(
-                label = stringResource(R.string.user_profile_address_label),
-                value = loadedProfile.address,
-            )
-            UserProfileFieldText(
-                label = stringResource(R.string.user_profile_business_registration_label),
-                value = loadedProfile.businessRegistrationNumber,
-            )
-            UserProfileFieldText(
-                label = stringResource(R.string.user_profile_tax_id_label),
-                value = loadedProfile.taxId,
-            )
-            UserProfileFieldText(
-                label = stringResource(R.string.user_profile_vat_label),
-                value = loadedProfile.vatNumber,
-            )
-            UserProfileFieldText(
-                label = stringResource(R.string.user_profile_legal_address_label),
-                value = loadedProfile.legalAddress,
-            )
-        }
-
-        Text(
-            text = stringResource(R.string.user_profile_products_title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-        if (state.isSellerProductsLoading) {
-            CircularProgressIndicator(modifier = Modifier.size(28.dp))
-        }
-        ErrorText(state.sellerProductsErrorMessage)
-        if (state.sellerProducts.isEmpty() && !state.isSellerProductsLoading) {
+        if (!state.isEditMode) {
             Text(
-                text = stringResource(R.string.user_profile_no_products_found),
+                text = stringResource(R.string.user_profile_profile_section_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = stringResource(R.string.user_profile_user_id_format, selectedSellerUserId),
                 style = MaterialTheme.typography.bodySmall,
             )
-        } else {
-            state.sellerProducts.forEach { product ->
-                ProductListItemCard(
-                    item = product,
-                    onClick = {
-                        if (isViewingOwnProfile) {
-                            onOpenOwnedProductManage(product.id)
-                        } else {
-                            onOpenSellerProductDetail(selectedSellerUserId, product.id)
-                        }
-                    },
+            if (loadedProfile == null) {
+                if (!isViewingOwnProfile) {
+                    Text(
+                        text = stringResource(R.string.user_profile_profile_unavailable),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            } else {
+                UserProfileFieldText(
+                    label = stringResource(R.string.user_profile_name_label),
+                    value = loadedProfile.name,
+                )
+                UserProfileFieldText(
+                    label = stringResource(R.string.user_profile_owner_label),
+                    value = loadedProfile.owner,
+                )
+                UserProfileFieldText(
+                    label = stringResource(R.string.user_profile_contact_label),
+                    value = loadedProfile.contact,
+                )
+                UserProfileFieldText(
+                    label = stringResource(R.string.user_profile_address_label),
+                    value = loadedProfile.address,
+                )
+                UserProfileFieldText(
+                    label = stringResource(R.string.user_profile_business_registration_label),
+                    value = loadedProfile.businessRegistrationNumber,
+                )
+                UserProfileFieldText(
+                    label = stringResource(R.string.user_profile_tax_id_label),
+                    value = loadedProfile.taxId,
+                )
+                UserProfileFieldText(
+                    label = stringResource(R.string.user_profile_vat_label),
+                    value = loadedProfile.vatNumber,
+                )
+                UserProfileFieldText(
+                    label = stringResource(R.string.user_profile_legal_address_label),
+                    value = loadedProfile.legalAddress,
                 )
             }
-        }
 
-        if (isViewingOwnProfile && !state.isEditMode) {
-            Button(
-                onClick = onOpenMyProductsManage,
-                enabled = canEditProfile,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.open_my_products_manage_button))
+            Text(
+                text = stringResource(R.string.user_profile_products_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (state.isSellerProductsLoading) {
+                CircularProgressIndicator(modifier = Modifier.size(28.dp))
             }
-            Button(
-                onClick = { onAction(UserProfileUiAction.EnterEditMode) },
-                enabled = canEditProfile,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.user_profile_edit_button))
+            ErrorText(state.sellerProductsErrorMessage)
+            if (state.sellerProducts.isEmpty() && !state.isSellerProductsLoading) {
+                Text(
+                    text = stringResource(R.string.user_profile_no_products_found),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            } else {
+                state.sellerProducts.forEach { product ->
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (isManagingOwnProducts) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Edit,
+                                    contentDescription = stringResource(R.string.user_profile_manage_product_indicator_label),
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.user_profile_manage_product_indicator_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                        ProductListItemCard(
+                            item = product,
+                            onClick = {
+                                if (isManagingOwnProducts) {
+                                    onOpenOwnedProductManage(product.id)
+                                } else {
+                                    onOpenSellerProductDetail(selectedSellerUserId, product.id)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+            if (isViewingOwnProfile) {
+                if (canCreateProduct) {
+                    Button(
+                        onClick = onOpenProductCreate,
+                        enabled = canEditProfile,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.open_product_create_button))
+                    }
+                }
+                Button(
+                    onClick = { onAction(UserProfileUiAction.EnterEditMode) },
+                    enabled = canEditProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.user_profile_edit_button))
+                }
+                Button(
+                    onClick = {
+                        if (isManagingOwnProducts) {
+                            onAction(UserProfileUiAction.ExitManageProductsMode)
+                        } else {
+                            onAction(UserProfileUiAction.EnterManageProductsMode)
+                        }
+                    },
+                    enabled = canEditProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            if (isManagingOwnProducts) {
+                                R.string.user_profile_manage_products_view_mode_button
+                            } else {
+                                R.string.open_my_products_manage_button
+                            },
+                        ),
+                    )
+                }
             }
         }
 

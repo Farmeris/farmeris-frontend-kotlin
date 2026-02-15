@@ -70,6 +70,7 @@ class ProductFlowCoordinator(
             return
         }
 
+        menuPort.openProducts()
         productListMode = ProductListMode.MANAGE_OWNED
         selectedSellerId = sellerId
         viewerPort.loadProductsBySeller(sellerId)

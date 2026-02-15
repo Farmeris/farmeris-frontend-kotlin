@@ -155,7 +155,7 @@ class MainActivity : AppCompatActivity() {
                 ownerProductsViewModel.effects.collect { effect ->
                     when (effect) {
                         is OwnerProductsUiEffect.OpenProductManage -> {
-                            productFlowCoordinator.onOwnerOpenProductManage(effect.productId)
+                            productFlowCoordinator.onOwnerOpenProductManageFromProfile(effect.productId)
                         }
                         is OwnerProductsUiEffect.ShowMessage -> showNotice(effect.message)
                     }
@@ -212,15 +212,13 @@ class MainActivity : AppCompatActivity() {
                 onAuthAction = { action -> authViewModel.onAction(action) },
                 onLoadAllProducts = { productFlowCoordinator.onLoadAllProducts() },
                 onOpenProductCreate = { mainMenuViewModel.openProductCreate() },
-                onOpenMyProductsManage = {
-                    productFlowCoordinator.onOpenMyProductsManage(
-                        loginRequiredMessage = getString(R.string.auth_login_required),
-                    )
+                onOpenOwnedProductManage = { productId ->
+                    productFlowCoordinator.onOwnerOpenProductManageFromProfile(productId)
                 },
                 onProductSelected = { productId ->
                     productFlowCoordinator.onProductSelected(productId)
                 },
-                onCreateBack = { productFlowCoordinator.onCreateBack() },
+                onCreateBack = { mainMenuViewModel.openUserProfileDetail() },
                 onManagePreview = {
                     productFlowCoordinator.onManagePreview(
                         productRequiredMessage = getString(R.string.products_manage_open_product_first),
@@ -230,14 +228,8 @@ class MainActivity : AppCompatActivity() {
                 onUploadGallery = { galleryImagesPickerLauncher.launch("image/*") },
                 onUploadCard = { cardImagePickerLauncher.launch("image/*") },
                 onDetailBack = { productFlowCoordinator.onDetailBack() },
-                onOpenSellerProducts = { sellerId ->
-                    productFlowCoordinator.onOpenSellerProducts(sellerId)
-                },
                 onOpenSellerProductDetail = { sellerId, productId ->
                     productFlowCoordinator.onOpenSellerProductDetail(sellerId, productId)
-                },
-                onOpenOwnedProductManage = { productId ->
-                    productFlowCoordinator.onOwnerOpenProductManageFromProfile(productId)
                 },
                 onOpenUserProfileDetail = { mainMenuViewModel.openUserProfileDetail() },
                 onUserProfileDetailBack = { mainMenuViewModel.openUserProfile() },
