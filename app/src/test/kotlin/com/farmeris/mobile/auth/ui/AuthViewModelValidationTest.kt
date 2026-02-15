@@ -74,6 +74,10 @@ class AuthViewModelValidationTest {
 }
 
 private object NoopAuthGateway : AuthGateway {
+    override suspend fun loginWithGoogleIdToken(idToken: String): Result<AuthSession> {
+        return Result.failure(IllegalStateException("Not used in validation tests"))
+    }
+
     override suspend fun login(login: String, password: String): Result<AuthSession> {
         return Result.failure(IllegalStateException("Not used in validation tests"))
     }

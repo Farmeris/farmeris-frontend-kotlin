@@ -4,6 +4,7 @@ import com.farmeris.mobile.auth.api.AuthApi
 import com.farmeris.mobile.auth.model.AuthResponseDto
 import com.farmeris.mobile.auth.model.AuthSession
 import com.farmeris.mobile.auth.model.ErrorResponseDto
+import com.farmeris.mobile.auth.model.GoogleIdTokenAuthRequestDto
 import com.farmeris.mobile.auth.model.LoginRequestDto
 import com.farmeris.mobile.auth.model.RegisterRequestDto
 import com.farmeris.mobile.auth.model.toSession
@@ -20,6 +21,18 @@ class AuthRepository @Inject constructor(
     private val json = JsonCodec.json
 
     override
+    suspend fun loginWithGoogleIdToken(idToken: String): Result<AuthSession> {
+        return runCatching {
+            val response = authApi.loginWithGoogleIdToken(
+                GoogleIdTokenAuthRequestDto(idToken = idToken),
+            )
+            finalizeSession(response)
+        }.recoverCatching { error ->
+            throw mapError(error)
+        }
+    }
+
+    override
     suspend fun login(login: String, password: String): Result<AuthSession> {
         return runCatching {
             val response = authApi.login(
@@ -28,15 +41,7 @@ class AuthRepository @Inject constructor(
                     password = password,
                 ),
             )
-
-            val session = response.toSession()
-            sessionRepository.save(session)
-
-            if (session.csrfToken.isBlank()) {
-                refreshCsrfToken().getOrThrow()
-            } else {
-                session
-            }
+            finalizeSession(response)
         }.recoverCatching { error ->
             throw mapError(error)
         }
@@ -58,15 +63,7 @@ class AuthRepository @Inject constructor(
                     passwordConfirmation = passwordConfirmation,
                 ),
             )
-
-            val session = response.toSession()
-            sessionRepository.save(session)
-
-            if (session.csrfToken.isBlank()) {
-                refreshCsrfToken().getOrThrow()
-            } else {
-                session
-            }
+            finalizeSession(response)
         }.recoverCatching { error ->
             throw mapError(error)
         }
@@ -100,6 +97,17 @@ class AuthRepository @Inject constructor(
             Unit
         }.recoverCatching { error ->
             throw mapError(error)
+        }
+    }
+
+    private suspend fun finalizeSession(response: AuthResponseDto): AuthSession {
+        val session = response.toSession()
+        sessionRepository.save(session)
+
+        return if (session.csrfToken.isBlank()) {
+            refreshCsrfToken().getOrThrow()
+        } else {
+            session
         }
     }
 

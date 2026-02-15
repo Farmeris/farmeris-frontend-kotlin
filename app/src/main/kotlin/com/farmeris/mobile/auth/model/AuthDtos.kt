@@ -19,6 +19,12 @@ data class RegisterRequestDto(
 )
 
 @Serializable
+data class GoogleIdTokenAuthRequestDto(
+    @SerialName("id_token")
+    val idToken: String,
+)
+
+@Serializable
 data class AuthResponseDto(
     @SerialName("jwt_token")
     val jwtToken: String?,

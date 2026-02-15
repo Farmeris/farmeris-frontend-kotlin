@@ -1,12 +1,16 @@
 package com.farmeris.mobile
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,8 +19,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.farmeris.mobile.admin.ui.AdminUiAction
 import com.farmeris.mobile.admin.ui.AdminUiEffect
 import com.farmeris.mobile.admin.ui.AdminViewModel
+import com.farmeris.mobile.auth.ui.AuthUiAction
 import com.farmeris.mobile.auth.ui.AuthUiEffect
-import com.farmeris.mobile.auth.oauth.GoogleOAuthActivity
 import com.farmeris.mobile.auth.ui.AuthViewModel
 import com.farmeris.mobile.core.rbac.RbacPolicy
 import com.farmeris.mobile.navigation.MainMenuViewModel
@@ -33,7 +37,11 @@ import com.farmeris.mobile.products.viewer.ui.ViewerProductsViewModel
 import com.farmeris.mobile.ui.MainScreen
 import com.farmeris.mobile.userprofile.ui.UserProfileUiEffect
 import com.farmeris.mobile.userprofile.ui.UserProfileViewModel
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.UUID
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -94,26 +102,6 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private val googleOauthLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        val errorMessage = result.data?.getStringExtra(GoogleOAuthActivity.EXTRA_ERROR_MESSAGE)
-
-        when {
-            result.resultCode == RESULT_OK -> {
-                showNotice(getString(R.string.auth_oauth_success))
-            }
-
-            !errorMessage.isNullOrBlank() -> {
-                showNotice(errorMessage)
-            }
-
-            result.resultCode == RESULT_CANCELED -> {
-                showNotice(getString(R.string.auth_oauth_cancelled))
-            }
-        }
-    }
-
     private val galleryImagesPickerLauncher = registerForActivityResult(
         ActivityResultContracts.GetMultipleContents(),
     ) { uris ->
@@ -151,7 +139,7 @@ class MainActivity : AppCompatActivity() {
             LaunchedEffect(Unit) {
                 authViewModel.effects.collect { effect ->
                     when (effect) {
-                        AuthUiEffect.OpenGoogleOAuth -> openGoogleOAuthScreen()
+                        AuthUiEffect.StartGoogleSignIn -> startGoogleSignIn()
                         is AuthUiEffect.ShowMessage -> showNotice(effect.message)
                     }
                 }
@@ -234,9 +222,69 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openGoogleOAuthScreen() {
-        val intent = Intent(this, GoogleOAuthActivity::class.java)
-        googleOauthLauncher.launch(intent)
+    private suspend fun startGoogleSignIn() {
+        val result = requestGoogleIdToken()
+        result.fold(
+            onSuccess = { idToken ->
+                authViewModel.onAction(AuthUiAction.SubmitGoogleIdToken(idToken))
+            },
+            onFailure = { error ->
+                val reason = error.message ?: getString(R.string.auth_google_signin_failed)
+                val fallbackHint = getString(R.string.auth_google_use_standard_login)
+                showNotice("$reason\n$fallbackHint")
+            },
+        )
+    }
+
+    private suspend fun requestGoogleIdToken(): Result<String> {
+        val webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID.trim()
+        if (webClientId.isBlank()) {
+            return Result.failure(
+                IllegalStateException(getString(R.string.auth_google_signin_client_id_missing)),
+            )
+        }
+
+        val credentialManager = CredentialManager.create(this)
+        val googleSignInOption = GetSignInWithGoogleOption.Builder(webClientId)
+            .setNonce(UUID.randomUUID().toString())
+            .build()
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(googleSignInOption)
+            .build()
+
+        return runCatching {
+            val response = credentialManager.getCredential(
+                context = this,
+                request = request,
+            )
+            val credential = response.credential
+            if (
+                credential is CustomCredential &&
+                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+            ) {
+                val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                val idToken = googleCredential.idToken.trim()
+                if (idToken.isBlank()) {
+                    throw IllegalStateException(getString(R.string.auth_google_signin_token_missing))
+                }
+                idToken
+            } else {
+                throw IllegalStateException(getString(R.string.auth_google_signin_unavailable))
+            }
+        }.recoverCatching { error ->
+            when (error) {
+                is GetCredentialCancellationException -> {
+                    throw IllegalStateException(getString(R.string.auth_oauth_cancelled), error)
+                }
+                is GetCredentialException -> {
+                    throw IllegalStateException(getString(R.string.auth_google_signin_unavailable), error)
+                }
+                is GoogleIdTokenParsingException -> {
+                    throw IllegalStateException(getString(R.string.auth_google_signin_failed), error)
+                }
+                else -> throw error
+            }
+        }
     }
 
     private fun showNotice(message: String) {

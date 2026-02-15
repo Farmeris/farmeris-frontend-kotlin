@@ -50,7 +50,8 @@ class AuthViewModel @Inject constructor(
             is AuthUiAction.RegisterPasswordConfirmationChanged -> onRegisterPasswordConfirmationChanged(action.value)
             AuthUiAction.SwitchToLoginMode -> switchToLoginMode()
             AuthUiAction.SwitchToRegisterMode -> switchToRegisterMode()
-            AuthUiAction.StartGoogleOAuth -> startGoogleOAuth()
+            AuthUiAction.StartGoogleSignIn -> startGoogleSignIn()
+            is AuthUiAction.SubmitGoogleIdToken -> loginWithGoogleIdToken(action.idToken)
             AuthUiAction.SubmitLogin -> login()
             AuthUiAction.SubmitRegister -> register()
             AuthUiAction.RefreshCsrfToken -> refreshCsrfToken()
@@ -95,9 +96,9 @@ class AuthViewModel @Inject constructor(
         mutableUiState.update { it.copy(mode = AuthMode.REGISTER, errorMessage = null) }
     }
 
-    private fun startGoogleOAuth() {
+    private fun startGoogleSignIn() {
         viewModelScope.launch {
-            mutableEffects.emit(AuthUiEffect.OpenGoogleOAuth)
+            mutableEffects.emit(AuthUiEffect.StartGoogleSignIn)
         }
     }
 
@@ -124,6 +125,31 @@ class AuthViewModel @Inject constructor(
                 onFailure = { error ->
                     mutableUiState.update {
                         it.copy(errorMessage = error.message ?: "Login failed")
+                    }
+                },
+            )
+        }
+    }
+
+    private fun loginWithGoogleIdToken(idToken: String) {
+        val normalizedIdToken = idToken.trim()
+        if (normalizedIdToken.isBlank()) {
+            mutableUiState.update { it.copy(errorMessage = "Google ID token is required") }
+            return
+        }
+
+        viewModelScope.launch {
+            mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val result = repository.loginWithGoogleIdToken(normalizedIdToken)
+            mutableUiState.update { it.copy(isLoading = false) }
+
+            result.fold(
+                onSuccess = {
+                    mutableEffects.emit(AuthUiEffect.ShowMessage("Google sign-in successful"))
+                },
+                onFailure = { error ->
+                    mutableUiState.update {
+                        it.copy(errorMessage = error.message ?: "Google sign-in failed")
                     }
                 },
             )

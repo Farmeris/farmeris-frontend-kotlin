@@ -16,6 +16,11 @@
     <string name="auth_logout_button">Logout</string>
     <string name="auth_refresh_csrf_button">Refresh CSRF</string>
     <string name="auth_google_oauth_button">Continue with Google</string>
+    <string name="auth_google_signin_client_id_missing">Google sign-in is not configured on this build.</string>
+    <string name="auth_google_signin_unavailable">Google sign-in is unavailable on this device.</string>
+    <string name="auth_google_signin_failed">Google sign-in failed. Please try again.</string>
+    <string name="auth_google_signin_token_missing">Google sign-in returned empty token.</string>
+    <string name="auth_google_use_standard_login">Use standard login/register instead.</string>
     <string name="auth_register_username_label">Register username</string>
     <string name="auth_register_email_label">Register email</string>
     <string name="auth_register_password_label">Register password</string>
@@ -23,12 +28,7 @@
     <string name="auth_register_button">Register</string>
     <string name="auth_session_none">No active session</string>
     <string name="auth_login_required">Login required</string>
-    <string name="auth_oauth_success">Google sign-in successful</string>
     <string name="auth_oauth_cancelled">Google sign-in cancelled</string>
-    <string name="oauth_title">Google Sign-In</string>
-    <string name="oauth_cancel">Cancel</string>
-    <string name="oauth_callback_payload_error">OAuth callback did not return auth payload</string>
-    <string name="oauth_session_mapping_error">Failed to map OAuth session response</string>
     <string name="products_title">Products</string>
     <string name="products_subtitle">Browse all products from all sellers. Sellers can open a dedicated create page.</string>
     <string name="products_create_title">Create Product</string>

@@ -284,7 +284,7 @@ private fun AuthScreen(
             }
 
             OutlinedButton(
-                onClick = { onAction(AuthUiAction.StartGoogleOAuth) },
+                onClick = { onAction(AuthUiAction.StartGoogleSignIn) },
                 enabled = !state.isLoading,
                 modifier = Modifier.fillMaxWidth(),
             ) {

@@ -29,7 +29,8 @@ sealed interface AuthUiAction {
     data class RegisterPasswordConfirmationChanged(val value: String) : AuthUiAction
     data object SwitchToLoginMode : AuthUiAction
     data object SwitchToRegisterMode : AuthUiAction
-    data object StartGoogleOAuth : AuthUiAction
+    data object StartGoogleSignIn : AuthUiAction
+    data class SubmitGoogleIdToken(val idToken: String) : AuthUiAction
     data object SubmitLogin : AuthUiAction
     data object SubmitRegister : AuthUiAction
     data object RefreshCsrfToken : AuthUiAction
@@ -38,5 +39,5 @@ sealed interface AuthUiAction {
 
 sealed interface AuthUiEffect {
     data class ShowMessage(val message: String) : AuthUiEffect
-    data object OpenGoogleOAuth : AuthUiEffect
+    data object StartGoogleSignIn : AuthUiEffect
 }
