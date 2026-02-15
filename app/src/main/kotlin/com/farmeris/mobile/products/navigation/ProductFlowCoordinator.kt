@@ -30,6 +30,7 @@ class ProductFlowCoordinator(
     private enum class ProductListMode {
         BROWSE_ALL,
         MANAGE_OWNED,
+        VIEW_SELLER,
     }
 
     private enum class ProductDetailOrigin {
@@ -38,16 +39,19 @@ class ProductFlowCoordinator(
     }
 
     private var productListMode: ProductListMode = ProductListMode.BROWSE_ALL
+    private var selectedSellerId: String? = null
     private var productDetailOrigin: ProductDetailOrigin = ProductDetailOrigin.PRODUCTS
 
     fun onProductsMenuOpened() {
         menuPort.openProducts()
         productListMode = ProductListMode.BROWSE_ALL
+        selectedSellerId = null
         reloadProductListForCurrentMode()
     }
 
     fun onLoadAllProducts() {
         productListMode = ProductListMode.BROWSE_ALL
+        selectedSellerId = null
         reloadProductListForCurrentMode()
     }
 
@@ -59,7 +63,20 @@ class ProductFlowCoordinator(
         }
 
         productListMode = ProductListMode.MANAGE_OWNED
+        selectedSellerId = sellerId
         viewerPort.loadProductsBySeller(sellerId)
+    }
+
+    fun onOpenSellerProducts(sellerId: String) {
+        val normalizedSellerId = sellerId.trim()
+        if (normalizedSellerId.isBlank()) {
+            return
+        }
+
+        menuPort.openProducts()
+        productListMode = ProductListMode.VIEW_SELLER
+        selectedSellerId = normalizedSellerId
+        reloadProductListForCurrentMode()
     }
 
     fun onProductSelected(productId: String) {
@@ -147,6 +164,18 @@ class ProductFlowCoordinator(
 
             ProductListMode.MANAGE_OWNED -> {
                 val sellerId = currentUserIdProvider()
+                if (sellerId.isNullOrBlank()) {
+                    productListMode = ProductListMode.BROWSE_ALL
+                    selectedSellerId = null
+                    viewerPort.loadAllProducts()
+                } else {
+                    selectedSellerId = sellerId
+                    viewerPort.loadProductsBySeller(sellerId)
+                }
+            }
+
+            ProductListMode.VIEW_SELLER -> {
+                val sellerId = selectedSellerId
                 if (sellerId.isNullOrBlank()) {
                     productListMode = ProductListMode.BROWSE_ALL
                     viewerPort.loadAllProducts()

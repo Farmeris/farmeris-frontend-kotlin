@@ -6,6 +6,8 @@ import com.farmeris.mobile.core.session.SessionRepository
 import com.farmeris.mobile.userprofile.api.UserProfileApi
 import com.farmeris.mobile.userprofile.model.UserProfile
 import com.farmeris.mobile.userprofile.model.UserProfileForm
+import com.farmeris.mobile.userprofile.model.SellerUserListItem
+import com.farmeris.mobile.userprofile.model.toSellerListItemOrNull
 import com.farmeris.mobile.userprofile.model.toRequestDto
 import com.farmeris.mobile.userprofile.model.toUserProfile
 import kotlinx.serialization.decodeFromString
@@ -17,6 +19,16 @@ class UserProfileRepository @Inject constructor(
     private val sessionRepository: SessionRepository,
 ) {
     private val json = JsonCodec.json
+
+    suspend fun listSellerUsers(): Result<List<SellerUserListItem>> {
+        return runCatching {
+            api.listAllUsersPublic()
+                .mapNotNull { it.toSellerListItemOrNull() }
+                .sortedBy { it.title.lowercase() }
+        }.recoverCatching { error ->
+            throw mapError(error)
+        }
+    }
 
     suspend fun getByUserId(userId: String): Result<UserProfile> {
         return runCatching {

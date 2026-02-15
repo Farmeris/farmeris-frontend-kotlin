@@ -24,6 +24,7 @@ import com.farmeris.mobile.auth.ui.AuthUiAction
 import com.farmeris.mobile.auth.ui.AuthUiEffect
 import com.farmeris.mobile.auth.ui.AuthViewModel
 import com.farmeris.mobile.core.rbac.RbacPolicy
+import com.farmeris.mobile.navigation.MainDestination
 import com.farmeris.mobile.navigation.MainMenuViewModel
 import com.farmeris.mobile.products.navigation.ProductFlowCoordinator
 import com.farmeris.mobile.products.navigation.ProductFlowMenuPort
@@ -174,8 +175,12 @@ class MainActivity : AppCompatActivity() {
             }
 
             BackHandler {
-                if (!productFlowCoordinator.handleBackPressed(destination)) {
-                    finish()
+                if (destination == MainDestination.USER_PROFILE_DETAIL) {
+                    mainMenuViewModel.openUserProfile()
+                } else {
+                    if (!productFlowCoordinator.handleBackPressed(destination)) {
+                        finish()
+                    }
                 }
             }
 
@@ -216,6 +221,11 @@ class MainActivity : AppCompatActivity() {
                 onUploadGallery = { galleryImagesPickerLauncher.launch("image/*") },
                 onUploadCard = { cardImagePickerLauncher.launch("image/*") },
                 onDetailBack = { productFlowCoordinator.onDetailBack() },
+                onOpenSellerProducts = { sellerId ->
+                    productFlowCoordinator.onOpenSellerProducts(sellerId)
+                },
+                onOpenUserProfileDetail = { mainMenuViewModel.openUserProfileDetail() },
+                onUserProfileDetailBack = { mainMenuViewModel.openUserProfile() },
                 onOwnerAction = { action -> ownerProductsViewModel.onAction(action) },
                 onUserProfileAction = { action -> userProfileViewModel.onAction(action) },
                 onAdminAction = { action -> adminViewModel.onAction(action) },

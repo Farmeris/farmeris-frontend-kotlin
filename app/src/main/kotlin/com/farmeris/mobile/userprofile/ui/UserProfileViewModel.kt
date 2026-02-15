@@ -2,8 +2,10 @@ package com.farmeris.mobile.userprofile.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.farmeris.mobile.products.viewer.data.ViewerProductsGateway
 import com.farmeris.mobile.core.session.SessionRepository
 import com.farmeris.mobile.userprofile.data.UserProfileRepository
+import com.farmeris.mobile.userprofile.model.SellerUserListItem
 import com.farmeris.mobile.userprofile.model.UserProfile
 import com.farmeris.mobile.userprofile.model.UserProfileForm
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,6 +24,7 @@ import javax.inject.Inject
 class UserProfileViewModel @Inject constructor(
     private val repository: UserProfileRepository,
     private val sessionRepository: SessionRepository,
+    private val viewerProductsGateway: ViewerProductsGateway,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(UserProfileUiState())
     val uiState: StateFlow<UserProfileUiState> = mutableUiState.asStateFlow()
@@ -42,17 +45,17 @@ class UserProfileViewModel @Inject constructor(
                     it.copy(
                         hasSession = session != null,
                         sessionUserId = sessionUserId,
-                        lookupUserIdInput = sessionUserId ?: it.lookupUserIdInput,
                         isEditMode = it.isEditMode && isOwnerOfLoadedProfile,
                     )
                 }
             }
         }
+        loadSellerUsers()
     }
 
     fun onAction(action: UserProfileUiAction) {
         when (action) {
-            is UserProfileUiAction.LookupUserIdChanged -> onLookupUserIdChanged(action.value)
+            is UserProfileUiAction.SellerSearchQueryChanged -> onSellerSearchQueryChanged(action.value)
             is UserProfileUiAction.NameChanged -> onNameChanged(action.value)
             is UserProfileUiAction.OwnerChanged -> onOwnerChanged(action.value)
             is UserProfileUiAction.ContactChanged -> onContactChanged(action.value)
@@ -61,7 +64,8 @@ class UserProfileViewModel @Inject constructor(
             is UserProfileUiAction.TaxIdChanged -> onTaxIdChanged(action.value)
             is UserProfileUiAction.VatNumberChanged -> onVatNumberChanged(action.value)
             is UserProfileUiAction.LegalAddressChanged -> onLegalAddressChanged(action.value)
-            UserProfileUiAction.LoadByLookupUserId -> loadByLookupUserId()
+            UserProfileUiAction.LoadSellerUsers -> loadSellerUsers()
+            is UserProfileUiAction.OpenSellerProfile -> openSellerProfile(action.userId)
             UserProfileUiAction.LoadMine -> loadMine()
             UserProfileUiAction.EnterEditMode -> enterEditMode()
             UserProfileUiAction.CancelEditMode -> cancelEditMode()
@@ -71,8 +75,8 @@ class UserProfileViewModel @Inject constructor(
         }
     }
 
-    private fun onLookupUserIdChanged(value: String) {
-        mutableUiState.update { it.copy(lookupUserIdInput = value.trim(), errorMessage = null) }
+    private fun onSellerSearchQueryChanged(value: String) {
+        mutableUiState.update { it.copy(sellerSearchQuery = value, errorMessage = null) }
     }
 
     private fun onNameChanged(value: String) = mutableUiState.update { it.copy(nameInput = value, errorMessage = null) }
@@ -86,24 +90,83 @@ class UserProfileViewModel @Inject constructor(
     private fun onVatNumberChanged(value: String) = mutableUiState.update { it.copy(vatNumberInput = value, errorMessage = null) }
     private fun onLegalAddressChanged(value: String) = mutableUiState.update { it.copy(legalAddressInput = value, errorMessage = null) }
 
-    private fun loadByLookupUserId() {
-        val userId = uiState.value.lookupUserIdInput
-        if (userId.isBlank()) {
+    private fun loadSellerUsers() {
+        viewModelScope.launch {
+            mutableUiState.update {
+                it.copy(
+                    isSellerUsersLoading = true,
+                    sellerUsersErrorMessage = null,
+                )
+            }
+
+            val result = repository.listSellerUsers()
+            result.fold(
+                onSuccess = { sellers ->
+                    mutableUiState.update { state ->
+                        state.copy(
+                            isSellerUsersLoading = false,
+                            sellerUsers = sellers,
+                            sellerUsersErrorMessage = null,
+                            selectedSeller = sellers.firstOrNull { it.userId == state.selectedSeller?.userId },
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    mutableUiState.update {
+                        it.copy(
+                            isSellerUsersLoading = false,
+                            sellerUsers = emptyList(),
+                            sellerUsersErrorMessage = error.message ?: "Failed to load seller users",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    private fun openSellerProfile(userId: String) {
+        val normalizedUserId = userId.trim()
+        if (normalizedUserId.isBlank()) {
             mutableUiState.update { it.copy(errorMessage = "User ID is required") }
             return
         }
 
+        mutableUiState.update { state ->
+            state.copy(
+                selectedSeller = state.sellerUsers.firstOrNull { it.userId == normalizedUserId }
+                    ?: SellerUserListItem(
+                        userId = normalizedUserId,
+                        title = normalizedUserId,
+                        subtitle = "",
+                    ),
+                loadedProfile = null,
+                isEditMode = false,
+                errorMessage = null,
+            )
+        }
+        loadSellerProducts(normalizedUserId)
+        loadProfileByUserId(normalizedUserId)
+    }
+
+    private fun loadProfileByUserId(userId: String) {
         viewModelScope.launch {
-            mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
+            mutableUiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                )
+            }
             val result = repository.getByUserId(userId)
             mutableUiState.update { it.copy(isLoading = false) }
 
             result.fold(
-                onSuccess = { profile ->
-                    fillFromProfile(profile)
-                },
+                onSuccess = { profile -> fillFromProfile(profile) },
                 onFailure = { error ->
-                    mutableUiState.update { it.copy(errorMessage = error.message ?: "Failed to load profile") }
+                    mutableUiState.update {
+                        it.copy(
+                            errorMessage = error.message ?: "Failed to load profile",
+                        )
+                    }
                 },
             )
         }
@@ -111,14 +174,65 @@ class UserProfileViewModel @Inject constructor(
 
     private fun loadMine() {
         viewModelScope.launch {
-            mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
+            mutableUiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    sellerProducts = emptyList(),
+                    sellerProductsErrorMessage = null,
+                    isSellerProductsLoading = true,
+                )
+            }
             val result = repository.getMine()
             mutableUiState.update { it.copy(isLoading = false) }
 
             result.fold(
-                onSuccess = { profile -> fillFromProfile(profile) },
+                onSuccess = { profile ->
+                    fillFromProfile(profile)
+                    loadSellerProducts(profile.userId)
+                },
                 onFailure = { error ->
-                    mutableUiState.update { it.copy(errorMessage = error.message ?: "Failed to load my profile") }
+                    mutableUiState.update {
+                        it.copy(
+                            errorMessage = error.message ?: "Failed to load my profile",
+                            sellerProducts = emptyList(),
+                            sellerProductsErrorMessage = null,
+                            isSellerProductsLoading = false,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    private fun loadSellerProducts(userId: String) {
+        viewModelScope.launch {
+            mutableUiState.update {
+                it.copy(
+                    sellerProducts = emptyList(),
+                    isSellerProductsLoading = true,
+                    sellerProductsErrorMessage = null,
+                )
+            }
+            val result = viewerProductsGateway.listBySeller(userId)
+            result.fold(
+                onSuccess = { products ->
+                    mutableUiState.update {
+                        it.copy(
+                            sellerProducts = products,
+                            isSellerProductsLoading = false,
+                            sellerProductsErrorMessage = null,
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    mutableUiState.update {
+                        it.copy(
+                            sellerProducts = emptyList(),
+                            isSellerProductsLoading = false,
+                            sellerProductsErrorMessage = error.message ?: "Failed to load seller products",
+                        )
+                    }
                 },
             )
         }
@@ -167,6 +281,7 @@ class UserProfileViewModel @Inject constructor(
             result.fold(
                 onSuccess = { profile ->
                     fillFromProfile(profile)
+                    loadSellerProducts(profile.userId)
                     mutableEffects.emit(UserProfileUiEffect.ShowMessage("Profile saved"))
                 },
                 onFailure = { error ->
@@ -191,6 +306,7 @@ class UserProfileViewModel @Inject constructor(
             result.fold(
                 onSuccess = { profile ->
                     fillFromProfile(profile)
+                    loadSellerProducts(profile.userId)
                     mutableEffects.emit(UserProfileUiEffect.ShowMessage("Profile updated"))
                 },
                 onFailure = { error ->
@@ -226,6 +342,9 @@ class UserProfileViewModel @Inject constructor(
                             vatNumberInput = "",
                             legalAddressInput = "",
                             isEditMode = false,
+                            sellerProducts = emptyList(),
+                            isSellerProductsLoading = false,
+                            sellerProductsErrorMessage = null,
                         )
                     }
                     mutableEffects.emit(UserProfileUiEffect.ShowMessage(message.ifBlank { "Profile deleted" }))
@@ -238,10 +357,15 @@ class UserProfileViewModel @Inject constructor(
     }
 
     private fun fillFromProfile(profile: UserProfile) {
-        mutableUiState.update {
-            it.copy(
+        mutableUiState.update { state ->
+            val selectedSeller = state.sellerUsers.firstOrNull { it.userId == profile.userId }
+                ?: SellerUserListItem(
+                    userId = profile.userId,
+                    title = profile.name.ifBlank { profile.owner.ifBlank { profile.userId } },
+                    subtitle = "",
+                )
+            state.copy(
                 loadedProfile = profile,
-                lookupUserIdInput = profile.userId,
                 nameInput = profile.name,
                 ownerInput = profile.owner,
                 contactInput = profile.contact,
@@ -252,6 +376,7 @@ class UserProfileViewModel @Inject constructor(
                 legalAddressInput = profile.legalAddress,
                 errorMessage = null,
                 isEditMode = false,
+                selectedSeller = selectedSeller,
             )
         }
     }

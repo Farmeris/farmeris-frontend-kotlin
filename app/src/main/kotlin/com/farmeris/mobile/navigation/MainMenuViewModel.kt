@@ -34,6 +34,10 @@ class MainMenuViewModel : ViewModel() {
         mutableDestination.value = MainDestination.USER_PROFILE
     }
 
+    fun openUserProfileDetail() {
+        mutableDestination.value = MainDestination.USER_PROFILE_DETAIL
+    }
+
     fun openAdmin() {
         if (adminAccessEnabled) {
             mutableDestination.value = MainDestination.ADMIN

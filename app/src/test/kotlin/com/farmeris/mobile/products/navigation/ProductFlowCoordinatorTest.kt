@@ -162,6 +162,30 @@ class ProductFlowCoordinatorTest {
         assertEquals(listOf("openProducts"), menu.calls)
     }
 
+    @Test
+    fun openSellerProducts_loadsSellerProductsAndSelectionOpensPublicDetail() {
+        val viewer = FakeViewerPort()
+        val owner = FakeOwnerPort()
+        val menu = FakeMenuPort()
+        val coordinator = ProductFlowCoordinator(
+            viewerPort = viewer,
+            ownerPort = owner,
+            menuPort = menu,
+            currentUserIdProvider = { null },
+            showNotice = {},
+        )
+
+        coordinator.onOpenSellerProducts("seller-2")
+        coordinator.onProductSelected("product-7")
+
+        assertEquals(
+            listOf("loadProductsBySeller:seller-2", "openProductDetail:product-7"),
+            viewer.calls,
+        )
+        assertTrue(owner.calls.isEmpty())
+        assertEquals(listOf("openProducts", "openProductDetail"), menu.calls)
+    }
+
     private class FakeViewerPort : ProductFlowViewerPort {
         val calls = mutableListOf<String>()
 

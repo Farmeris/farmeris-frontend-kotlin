@@ -7,5 +7,6 @@ enum class MainDestination {
     PRODUCT_MANAGE,
     PRODUCT_DETAIL,
     USER_PROFILE,
+    USER_PROFILE_DETAIL,
     ADMIN,
 }

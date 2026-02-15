@@ -82,15 +82,22 @@
     <string name="notice_title">Notice</string>
 
     <string name="user_profile_title">User Profile</string>
-    <string name="user_profile_subtitle">Load any profile by user ID, or manage your own profile when logged in.</string>
+    <string name="user_profile_subtitle">Browse seller profiles, open one to view details and products, and edit your own profile.</string>
     <string name="user_profile_profile_section_title">Profile</string>
     <string name="user_profile_user_id_format">User ID: %1$s</string>
     <string name="user_profile_edit_section_title">Edit Profile</string>
     <string name="user_profile_edit_button">Edit My Profile</string>
     <string name="user_profile_cancel_edit_button">Cancel Edit</string>
-    <string name="user_profile_lookup_user_id_label">Lookup user ID (UUID)</string>
-    <string name="user_profile_load_button">Load by User ID</string>
+    <string name="user_profile_back_to_list_button">Back To Seller Profiles</string>
+    <string name="user_profile_search_label">Search Seller Profiles</string>
     <string name="user_profile_load_my_button">Load My Profile</string>
+    <string name="user_profile_load_sellers_button">Load Seller Users</string>
+    <string name="user_profile_sellers_title">Seller Users</string>
+    <string name="user_profile_no_sellers_found">No sellers found.</string>
+    <string name="user_profile_view_profile_button">View Profile</string>
+    <string name="user_profile_profile_unavailable">Detailed profile is unavailable for this seller.</string>
+    <string name="user_profile_products_title">Products By This Seller</string>
+    <string name="user_profile_no_products_found">This seller has no products.</string>
     <string name="user_profile_name_label">Name</string>
     <string name="user_profile_owner_label">Owner</string>
     <string name="user_profile_contact_label">Contact</string>
@@ -102,7 +109,7 @@
     <string name="user_profile_save_button">Save (POST)</string>
     <string name="user_profile_update_button">Update (PUT)</string>
     <string name="user_profile_delete_button">Delete My Profile</string>
-    <string name="user_profile_summary_empty">No loaded profile</string>
+    <string name="user_profile_summary_empty">Select a seller profile to view details and products.</string>
 
     <string name="admin_title">Admin</string>
     <string name="admin_subtitle">Manage user roles. Promote buyer accounts to seller.</string>

@@ -37,3 +37,9 @@ data class UserProfileForm(
     val vatNumber: String,
     val legalAddress: String,
 )
+
+data class SellerUserListItem(
+    val userId: String,
+    val title: String,
+    val subtitle: String,
+)

@@ -51,4 +51,13 @@ class MainMenuViewModelTest {
         viewModel.openProductDetail()
         assertEquals(MainDestination.PRODUCT_DETAIL, viewModel.destination.value)
     }
+
+    @Test
+    fun userProfileDetail_destination_isSelectable() {
+        val viewModel = MainMenuViewModel()
+
+        viewModel.openUserProfileDetail()
+
+        assertEquals(MainDestination.USER_PROFILE_DETAIL, viewModel.destination.value)
+    }
 }

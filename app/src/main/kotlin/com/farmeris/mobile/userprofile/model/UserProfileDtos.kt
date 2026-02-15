@@ -37,3 +37,11 @@ data class UpsertUserInfoRequestDto(
     @SerialName("legal_address")
     val legalAddress: String?,
 )
+
+@Serializable
+data class PublicUserInfoDto(
+    val id: String,
+    val username: String,
+    val email: String,
+    val role: String,
+)

@@ -1,5 +1,7 @@
 package com.farmeris.mobile.userprofile.model
 
+import com.farmeris.mobile.core.rbac.UserRole
+
 fun UserInfoDto.toUserProfile(): UserProfile {
     return UserProfile(
         id = id,
@@ -12,6 +14,18 @@ fun UserInfoDto.toUserProfile(): UserProfile {
         taxId = taxId.orEmpty(),
         vatNumber = vatNumber.orEmpty(),
         legalAddress = legalAddress.orEmpty(),
+    )
+}
+
+fun PublicUserInfoDto.toSellerListItemOrNull(): SellerUserListItem? {
+    if (UserRole.fromWireValue(role) != UserRole.SELLER) {
+        return null
+    }
+
+    return SellerUserListItem(
+        userId = id,
+        title = username.ifBlank { id },
+        subtitle = email,
     )
 }
 

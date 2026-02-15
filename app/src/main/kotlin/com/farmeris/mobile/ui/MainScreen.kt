@@ -78,6 +78,9 @@ fun MainScreen(
     onUploadGallery: () -> Unit,
     onUploadCard: () -> Unit,
     onDetailBack: () -> Unit,
+    onOpenSellerProducts: (String) -> Unit,
+    onOpenUserProfileDetail: () -> Unit,
+    onUserProfileDetailBack: () -> Unit,
     onOwnerAction: (OwnerProductsUiAction) -> Unit,
     onUserProfileAction: (UserProfileUiAction) -> Unit,
     onAdminAction: (AdminUiAction) -> Unit,
@@ -113,7 +116,8 @@ fun MainScreen(
             }
             Button(
                 onClick = onOpenUserProfile,
-                enabled = destination != MainDestination.USER_PROFILE,
+                enabled = destination != MainDestination.USER_PROFILE &&
+                    destination != MainDestination.USER_PROFILE_DETAIL,
                 modifier = Modifier.weight(1f),
             ) {
                 Text(stringResource(R.string.menu_user_profile_button))
@@ -170,6 +174,14 @@ fun MainScreen(
             MainDestination.USER_PROFILE -> UserProfileScreen(
                 state = userProfileState,
                 onAction = onUserProfileAction,
+                onOpenProfileDetail = onOpenUserProfileDetail,
+            )
+
+            MainDestination.USER_PROFILE_DETAIL -> UserProfileDetailScreen(
+                state = userProfileState,
+                onOpenSellerProducts = onOpenSellerProducts,
+                onAction = onUserProfileAction,
+                onBack = onUserProfileDetailBack,
             )
 
             MainDestination.ADMIN -> AdminScreen(
@@ -689,11 +701,16 @@ private fun ProductDetailScreen(
 private fun UserProfileScreen(
     state: UserProfileUiState,
     onAction: (UserProfileUiAction) -> Unit,
+    onOpenProfileDetail: () -> Unit,
 ) {
-    val canLoadMine = state.hasSession && !state.isLoading
-    val loadedProfile = state.loadedProfile
-    val isOwnerOfLoadedProfile = loadedProfile != null && state.sessionUserId == loadedProfile.userId
-    val canEditProfile = isOwnerOfLoadedProfile && !state.isLoading
+    val canLoadMine = state.hasSession && !state.isLoading && !state.isSellerUsersLoading
+    val searchQuery = state.sellerSearchQuery.trim()
+    val filteredSellerUsers = state.sellerUsers.filter { seller ->
+        searchQuery.isBlank() ||
+            seller.title.contains(searchQuery, ignoreCase = true) ||
+            seller.subtitle.contains(searchQuery, ignoreCase = true) ||
+            seller.userId.contains(searchQuery, ignoreCase = true)
+    }
 
     Column(
         modifier = Modifier
@@ -703,47 +720,136 @@ private fun UserProfileScreen(
     ) {
         Text(stringResource(R.string.user_profile_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.user_profile_subtitle), style = MaterialTheme.typography.bodyMedium)
-        OutlinedTextField(
-            value = state.lookupUserIdInput,
-            onValueChange = { onAction(UserProfileUiAction.LookupUserIdChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.user_profile_lookup_user_id_label)) },
-        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(
-                onClick = { onAction(UserProfileUiAction.LoadByLookupUserId) },
-                enabled = !state.isLoading,
+                onClick = { onAction(UserProfileUiAction.LoadSellerUsers) },
+                enabled = !state.isSellerUsersLoading,
                 modifier = Modifier.weight(1f),
             ) {
-                Text(stringResource(R.string.user_profile_load_button))
+                Text(stringResource(R.string.user_profile_load_sellers_button))
             }
             Button(
-                onClick = { onAction(UserProfileUiAction.LoadMine) },
+                onClick = {
+                    onAction(UserProfileUiAction.LoadMine)
+                    onOpenProfileDetail()
+                },
                 enabled = canLoadMine,
                 modifier = Modifier.weight(1f),
             ) {
                 Text(stringResource(R.string.user_profile_load_my_button))
             }
         }
+        OutlinedTextField(
+            value = state.sellerSearchQuery,
+            onValueChange = { onAction(UserProfileUiAction.SellerSearchQueryChanged(it)) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.user_profile_search_label)) },
+        )
+        Text(
+            text = stringResource(R.string.user_profile_sellers_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (state.isSellerUsersLoading) {
+            CircularProgressIndicator(modifier = Modifier.size(28.dp))
+        }
+        ErrorText(state.sellerUsersErrorMessage)
+        if (filteredSellerUsers.isEmpty() && !state.isSellerUsersLoading) {
+            Text(
+                text = stringResource(R.string.user_profile_no_sellers_found),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } else if (filteredSellerUsers.isNotEmpty()) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                filteredSellerUsers.forEach { seller ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(seller.title, style = MaterialTheme.typography.titleMedium)
+                        Text(seller.subtitle, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            text = stringResource(R.string.user_profile_user_id_format, seller.userId),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                onAction(UserProfileUiAction.OpenSellerProfile(seller.userId))
+                                onOpenProfileDetail()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.user_profile_view_profile_button))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
-        if (loadedProfile == null) {
+@Composable
+private fun UserProfileDetailScreen(
+    state: UserProfileUiState,
+    onOpenSellerProducts: (String) -> Unit,
+    onAction: (UserProfileUiAction) -> Unit,
+    onBack: () -> Unit,
+) {
+    val selectedSeller = state.selectedSeller
+    val loadedProfile = state.loadedProfile
+    val selectedSellerUserId = loadedProfile?.userId ?: selectedSeller?.userId
+    val isOwnerOfLoadedProfile = loadedProfile != null && state.sessionUserId == loadedProfile.userId
+    val canEditProfile = isOwnerOfLoadedProfile && !state.isLoading
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedButton(
+            onClick = onBack,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.user_profile_back_to_list_button))
+        }
+
+        if (selectedSellerUserId == null) {
             Text(
                 text = stringResource(R.string.user_profile_summary_empty),
                 style = MaterialTheme.typography.bodySmall,
             )
-        } else {
+            return@Column
+        }
+
+        if (state.isLoading) {
+            CircularProgressIndicator(modifier = Modifier.size(28.dp))
+        }
+        ErrorText(state.errorMessage)
+
+        Text(
+            text = stringResource(R.string.user_profile_profile_section_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = stringResource(R.string.user_profile_user_id_format, selectedSellerUserId),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (loadedProfile == null) {
             Text(
-                text = stringResource(R.string.user_profile_profile_section_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = stringResource(R.string.user_profile_user_id_format, loadedProfile.userId),
+                text = stringResource(R.string.user_profile_profile_unavailable),
                 style = MaterialTheme.typography.bodySmall,
             )
+        } else {
             UserProfileFieldText(
                 label = stringResource(R.string.user_profile_name_label),
                 value = loadedProfile.name,
@@ -776,6 +882,37 @@ private fun UserProfileScreen(
                 label = stringResource(R.string.user_profile_legal_address_label),
                 value = loadedProfile.legalAddress,
             )
+        }
+
+        Text(
+            text = stringResource(R.string.user_profile_products_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (state.isSellerProductsLoading) {
+            CircularProgressIndicator(modifier = Modifier.size(28.dp))
+        }
+        ErrorText(state.sellerProductsErrorMessage)
+        if (state.sellerProducts.isEmpty() && !state.isSellerProductsLoading) {
+            Text(
+                text = stringResource(R.string.user_profile_no_products_found),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } else {
+            state.sellerProducts.forEach { product ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenSellerProducts(selectedSellerUserId) }
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(product.title, style = MaterialTheme.typography.titleMedium)
+                    Text(product.subtitle, style = MaterialTheme.typography.bodySmall)
+                    Text(product.priceLabel, style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
 
         if (isOwnerOfLoadedProfile && !state.isEditMode) {
@@ -877,11 +1014,6 @@ private fun UserProfileScreen(
                 Text(stringResource(R.string.user_profile_delete_button))
             }
         }
-
-        if (state.isLoading) {
-            CircularProgressIndicator(modifier = Modifier.size(28.dp))
-        }
-        ErrorText(state.errorMessage)
     }
 }
 
