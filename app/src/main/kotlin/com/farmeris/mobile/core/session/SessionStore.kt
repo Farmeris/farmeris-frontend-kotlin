@@ -3,17 +3,19 @@ package com.farmeris.mobile.core.session
 import android.content.Context
 import android.content.SharedPreferences
 import com.farmeris.mobile.auth.model.AuthSession
-import com.google.gson.Gson
+import com.farmeris.mobile.core.serialization.JsonCodec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 
 object SessionStore {
     private const val PREFS_NAME = "farmeris_session_store"
     private const val KEY_AUTH_SESSION = "auth_session"
 
     private val mutableSession = MutableStateFlow<AuthSession?>(null)
-    private val gson = Gson()
+    private val json = JsonCodec.json
 
     private var sharedPreferences: SharedPreferences? = null
 
@@ -32,7 +34,7 @@ object SessionStore {
         val rawSession = sharedPreferences?.getString(KEY_AUTH_SESSION, null)
         val restoredSession = rawSession?.let {
             runCatching {
-                gson.fromJson(it, AuthSession::class.java)
+                json.decodeFromString<AuthSession>(it)
             }.getOrNull()
         }
 
@@ -47,7 +49,7 @@ object SessionStore {
     fun save(session: AuthSession) {
         mutableSession.value = session
         sharedPreferences?.edit()
-            ?.putString(KEY_AUTH_SESSION, gson.toJson(session))
+            ?.putString(KEY_AUTH_SESSION, json.encodeToString(session))
             ?.apply()
     }
 

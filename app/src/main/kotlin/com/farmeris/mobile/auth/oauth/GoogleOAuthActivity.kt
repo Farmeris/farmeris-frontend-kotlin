@@ -17,8 +17,9 @@ import com.farmeris.mobile.BuildConfig
 import com.farmeris.mobile.R
 import com.farmeris.mobile.auth.model.AuthResponseDto
 import com.farmeris.mobile.auth.model.toSession
+import com.farmeris.mobile.core.serialization.JsonCodec
 import com.farmeris.mobile.core.session.SessionStore
-import com.google.gson.Gson
+import kotlinx.serialization.decodeFromString
 
 class GoogleOAuthActivity : AppCompatActivity() {
     private lateinit var oauthWebView: WebView
@@ -26,7 +27,7 @@ class GoogleOAuthActivity : AppCompatActivity() {
     private lateinit var oauthStatusText: TextView
     private lateinit var oauthCancelButton: Button
 
-    private val gson = Gson()
+    private val json = JsonCodec.json
     private var callbackHandled = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -106,7 +107,7 @@ class GoogleOAuthActivity : AppCompatActivity() {
         view.evaluateJavascript("document.body ? document.body.innerText : ''") { rawJavascriptValue ->
             val bodyText = decodeJsString(rawJavascriptValue)
             val authResponse = runCatching {
-                gson.fromJson(bodyText, AuthResponseDto::class.java)
+                json.decodeFromString<AuthResponseDto>(bodyText)
             }.getOrNull()
 
             if (authResponse?.jwtToken.isNullOrBlank()) {
@@ -131,7 +132,7 @@ class GoogleOAuthActivity : AppCompatActivity() {
         }
 
         return runCatching {
-            gson.fromJson(rawJavascriptValue, String::class.java)
+            json.decodeFromString<String>(rawJavascriptValue)
         }.getOrDefault("")
     }
 

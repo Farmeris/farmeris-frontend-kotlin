@@ -5,6 +5,7 @@ import com.farmeris.mobile.BuildConfig
 import com.farmeris.mobile.admin.api.AdminApi
 import com.farmeris.mobile.auth.api.AuthApi
 import com.farmeris.mobile.core.network.AuthHeadersInterceptor
+import com.farmeris.mobile.core.serialization.JsonCodec
 import com.farmeris.mobile.products.owner.api.OwnerProductsApi
 import com.farmeris.mobile.products.viewer.api.ViewerProductsApi
 import com.farmeris.mobile.userprofile.api.UserProfileApi
@@ -14,13 +15,21 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import okhttp3.OkHttpClient
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.logging.HttpLoggingInterceptor
+import kotlinx.serialization.json.Json
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
+    @Provides
+    @Singleton
+    fun provideJson(): Json {
+        return JsonCodec.json
+    }
+
     @Provides
     @Singleton
     fun provideLoggingInterceptor(): HttpLoggingInterceptor {
@@ -54,11 +63,12 @@ object NetworkModule {
     @Singleton
     fun provideRetrofit(
         okHttpClient: OkHttpClient,
+        json: Json,
     ): Retrofit {
         return Retrofit.Builder()
             .baseUrl(BuildConfig.API_BASE_URL)
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
     }
 

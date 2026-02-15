@@ -1,19 +1,22 @@
 package com.farmeris.mobile.userprofile.data
 
 import com.farmeris.mobile.auth.model.ErrorResponseDto
+import com.farmeris.mobile.core.serialization.JsonCodec
 import com.farmeris.mobile.core.session.SessionStore
 import com.farmeris.mobile.userprofile.api.UserProfileApi
 import com.farmeris.mobile.userprofile.model.UserProfile
 import com.farmeris.mobile.userprofile.model.UserProfileForm
 import com.farmeris.mobile.userprofile.model.toRequestDto
 import com.farmeris.mobile.userprofile.model.toUserProfile
-import com.google.gson.Gson
+import kotlinx.serialization.decodeFromString
 import retrofit2.HttpException
 import javax.inject.Inject
 
 class UserProfileRepository @Inject constructor(
     private val api: UserProfileApi,
 ) {
+    private val json = JsonCodec.json
+
     suspend fun getByUserId(userId: String): Result<UserProfile> {
         return runCatching {
             api.getUserInfoByUserId(userId).toUserProfile()
@@ -67,7 +70,7 @@ class UserProfileRepository @Inject constructor(
         }
 
         return runCatching {
-            Gson().fromJson(errorBody, ErrorResponseDto::class.java).message
+            json.decodeFromString<ErrorResponseDto>(errorBody).message
         }.getOrElse {
             "Request failed (${error.code()})"
         }

@@ -1,5 +1,8 @@
 package com.farmeris.mobile.auth.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class AuthSession(
     val userId: String,
     val username: String,

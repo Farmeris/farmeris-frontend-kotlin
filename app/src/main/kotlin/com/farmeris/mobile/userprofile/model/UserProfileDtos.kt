@@ -1,36 +1,39 @@
 package com.farmeris.mobile.userprofile.model
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class UserInfoDto(
     val id: String,
-    @SerializedName("user_id")
+    @SerialName("user_id")
     val userId: String,
     val name: String?,
     val owner: String?,
     val contact: String?,
     val address: String?,
-    @SerializedName("business_registration_number")
+    @SerialName("business_registration_number")
     val businessRegistrationNumber: String?,
-    @SerializedName("tax_id")
+    @SerialName("tax_id")
     val taxId: String?,
-    @SerializedName("vat_number")
+    @SerialName("vat_number")
     val vatNumber: String?,
-    @SerializedName("legal_address")
+    @SerialName("legal_address")
     val legalAddress: String?,
 )
 
+@Serializable
 data class UpsertUserInfoRequestDto(
     val name: String?,
     val owner: String?,
     val contact: String?,
     val address: String?,
-    @SerializedName("business_registration_number")
+    @SerialName("business_registration_number")
     val businessRegistrationNumber: String?,
-    @SerializedName("tax_id")
+    @SerialName("tax_id")
     val taxId: String?,
-    @SerializedName("vat_number")
+    @SerialName("vat_number")
     val vatNumber: String?,
-    @SerializedName("legal_address")
+    @SerialName("legal_address")
     val legalAddress: String?,
 )

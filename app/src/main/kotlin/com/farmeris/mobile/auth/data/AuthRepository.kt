@@ -7,14 +7,17 @@ import com.farmeris.mobile.auth.model.ErrorResponseDto
 import com.farmeris.mobile.auth.model.LoginRequestDto
 import com.farmeris.mobile.auth.model.RegisterRequestDto
 import com.farmeris.mobile.auth.model.toSession
+import com.farmeris.mobile.core.serialization.JsonCodec
 import com.farmeris.mobile.core.session.SessionStore
-import com.google.gson.Gson
+import kotlinx.serialization.decodeFromString
 import retrofit2.HttpException
 import javax.inject.Inject
 
 class AuthRepository @Inject constructor(
     private val authApi: AuthApi,
 ) : AuthGateway {
+    private val json = JsonCodec.json
+
     override
     suspend fun login(login: String, password: String): Result<AuthSession> {
         return runCatching {
@@ -119,7 +122,7 @@ class AuthRepository @Inject constructor(
         }
 
         return runCatching {
-            Gson().fromJson(trimmedBody, ErrorResponseDto::class.java).message
+            json.decodeFromString<ErrorResponseDto>(trimmedBody).message
         }.getOrElse {
             trimmedBody.ifBlank { "Request failed (${error.code()})" }
         }

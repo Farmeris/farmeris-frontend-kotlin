@@ -1,6 +1,7 @@
 package com.farmeris.mobile.products.owner.data
 
 import com.farmeris.mobile.BuildConfig
+import com.farmeris.mobile.core.serialization.JsonCodec
 import com.farmeris.mobile.products.model.CreateProductRequestDto
 import com.farmeris.mobile.products.model.ProductResponseDto
 import com.farmeris.mobile.products.model.ProductUploadImage
@@ -9,9 +10,12 @@ import com.farmeris.mobile.products.model.UpdateProductRequestDto
 import com.farmeris.mobile.products.owner.api.OwnerProductsApi
 import com.farmeris.mobile.products.owner.model.OwnerManagedProduct
 import com.farmeris.mobile.products.owner.model.OwnerManagedProductImage
-import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -24,6 +28,7 @@ import javax.inject.Inject
 class OwnerProductsRepository @Inject constructor(
     private val api: OwnerProductsApi,
 ) : OwnerProductsGateway {
+    private val json = JsonCodec.json
     private val downloadClient = OkHttpClient()
 
     override
@@ -197,7 +202,8 @@ class OwnerProductsRepository @Inject constructor(
         }
 
         return runCatching {
-            Gson().fromJson(trimmedBody, Map::class.java)["message"]?.toString()
+            val payload = json.decodeFromString<JsonObject>(trimmedBody)
+            payload["message"]?.jsonPrimitive?.contentOrNull
         }.getOrNull()?.ifBlank { null } ?: trimmedBody
     }
 }

@@ -1,64 +1,77 @@
+@file:kotlinx.serialization.UseSerializers(
+    com.farmeris.mobile.core.serialization.BigDecimalAsJsonSerializer::class,
+)
+
 package com.farmeris.mobile.products.model
 
-import com.google.gson.annotations.SerializedName
 import java.math.BigDecimal
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 // Backend contract DTOs (JSON layer only).
+@Serializable
 data class ProductResponseDto(
     val product: ProductDto,
-    @SerializedName("gallery_images")
+    @SerialName("gallery_images")
     val galleryImages: List<UploadedImageDto>,
-    @SerializedName("card_images")
+    @SerialName("card_images")
     val cardImages: List<UploadedImageDto>,
     val tags: List<TagDto>,
 )
 
+@Serializable
 data class ProductDto(
     val id: String,
     val title: String,
     val description: String,
-    @SerializedName("description_short")
+    @SerialName("description_short")
     val descriptionShort: String?,
-    @SerializedName("seller_id")
+    @SerialName("seller_id")
     val sellerId: String,
 )
 
+@Serializable
 data class UploadedImageDto(
-    @SerializedName("image_id")
+    @SerialName("image_id")
     val imageId: String,
-    @SerializedName("file_name")
+    @SerialName("file_name")
     val fileName: String,
-    @SerializedName("file_path")
+    @SerialName("file_path")
     val filePath: String?,
     val url: String?,
 )
 
+@Serializable
 data class TagDto(
     val name: String?,
     val price: BigDecimal?,
 )
 
+@Serializable
 data class CreateProductRequestDto(
     val title: String,
     val description: String,
-    @SerializedName("description_short")
+    @SerialName("description_short")
     val descriptionShort: String?,
     val tags: List<CreateProductTagRequestDto>,
 )
 
+@Serializable
 data class UpdateProductRequestDto(
     val title: String?,
     val description: String?,
-    @SerializedName("description_short")
+    @SerialName("description_short")
     val descriptionShort: String?,
 )
 
+@Serializable
 data class CreateProductTagRequestDto(
     val name: String?,
     val weight: BigDecimal?,
     val price: BigDecimal?,
 )
 
+@Serializable
 data class PublicUserInfoDto(
     val id: String,
     val username: String,

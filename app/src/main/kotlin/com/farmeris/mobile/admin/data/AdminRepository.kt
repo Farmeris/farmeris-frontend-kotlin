@@ -4,13 +4,16 @@ import com.farmeris.mobile.admin.api.AdminApi
 import com.farmeris.mobile.admin.model.AdminErrorResponseDto
 import com.farmeris.mobile.admin.model.AdminUser
 import com.farmeris.mobile.admin.model.toAdminUser
-import com.google.gson.Gson
+import com.farmeris.mobile.core.serialization.JsonCodec
+import kotlinx.serialization.decodeFromString
 import retrofit2.HttpException
 import javax.inject.Inject
 
 class AdminRepository @Inject constructor(
     private val api: AdminApi,
 ) {
+    private val json = JsonCodec.json
+
     suspend fun listAllUsers(): Result<List<AdminUser>> {
         return runCatching {
             api.listAllUsers()
@@ -48,7 +51,7 @@ class AdminRepository @Inject constructor(
         }
 
         return runCatching {
-            Gson().fromJson(trimmedBody, AdminErrorResponseDto::class.java).message
+            json.decodeFromString<AdminErrorResponseDto>(trimmedBody).message
         }.getOrElse {
             trimmedBody.ifBlank { "Request failed (${error.code()})" }
         }

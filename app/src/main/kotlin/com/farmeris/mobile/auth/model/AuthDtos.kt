@@ -1,28 +1,33 @@
 package com.farmeris.mobile.auth.model
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class LoginRequestDto(
     val login: String,
     val password: String,
 )
 
+@Serializable
 data class RegisterRequestDto(
     val username: String,
     val email: String,
     val password: String,
-    @SerializedName("password_confirmation")
+    @SerialName("password_confirmation")
     val passwordConfirmation: String,
 )
 
+@Serializable
 data class AuthResponseDto(
-    @SerializedName("jwt_token")
+    @SerialName("jwt_token")
     val jwtToken: String?,
     val user: AuthUserDto,
-    @SerializedName("csrf_token")
+    @SerialName("csrf_token")
     val csrfToken: String,
 )
 
+@Serializable
 data class AuthUserDto(
     val id: String,
     val username: String,
@@ -31,6 +36,7 @@ data class AuthUserDto(
     val verified: Boolean,
 )
 
+@Serializable
 data class ErrorResponseDto(
     val message: String,
 )
