@@ -986,33 +986,71 @@ private fun UserProfileDetailScreen(
 
         if (isViewingOwnProfile && state.isEditMode) {
             if (state.isDeleteConfirmationMode) {
-                Text(
-                    text = stringResource(R.string.user_profile_delete_confirm_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                Text(
-                    text = stringResource(R.string.user_profile_delete_confirm_message),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Button(
-                    onClick = { onAction(UserProfileUiAction.DeleteMine) },
-                    enabled = canEditProfile,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-                ) {
-                    Text(stringResource(R.string.user_profile_delete_confirm_button))
-                }
-                OutlinedButton(
-                    onClick = { onAction(UserProfileUiAction.ExitDeleteConfirmationMode) },
-                    enabled = canEditProfile,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.user_profile_delete_cancel_button))
+                if (state.isDeleteFinalConfirmationMode) {
+                    Text(
+                        text = stringResource(R.string.user_profile_delete_final_confirm_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        text = stringResource(R.string.user_profile_delete_final_confirm_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Button(
+                        onClick = { onAction(UserProfileUiAction.DeleteMine) },
+                        enabled = canEditProfile,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                    ) {
+                        Text(stringResource(R.string.user_profile_delete_confirm_button))
+                    }
+                    OutlinedButton(
+                        onClick = { onAction(UserProfileUiAction.ExitDeleteFinalConfirmationMode) },
+                        enabled = canEditProfile,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.user_profile_delete_back_button))
+                    }
+                    OutlinedButton(
+                        onClick = { onAction(UserProfileUiAction.ExitDeleteConfirmationMode) },
+                        enabled = canEditProfile,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.user_profile_delete_cancel_button))
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.user_profile_delete_confirm_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        text = stringResource(R.string.user_profile_delete_confirm_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Button(
+                        onClick = { onAction(UserProfileUiAction.EnterDeleteFinalConfirmationMode) },
+                        enabled = canEditProfile,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                    ) {
+                        Text(stringResource(R.string.user_profile_delete_continue_button))
+                    }
+                    OutlinedButton(
+                        onClick = { onAction(UserProfileUiAction.ExitDeleteConfirmationMode) },
+                        enabled = canEditProfile,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.user_profile_delete_cancel_button))
+                    }
                 }
             } else {
                 Text(

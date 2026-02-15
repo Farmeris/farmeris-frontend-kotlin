@@ -49,6 +49,10 @@ class UserProfileViewModel @Inject constructor(
                         isEditMode = it.isEditMode && isOwnerContext,
                         isManageProductsMode = it.isManageProductsMode && isOwnerContext && !it.isEditMode,
                         isDeleteConfirmationMode = it.isDeleteConfirmationMode && isOwnerContext && it.isEditMode,
+                        isDeleteFinalConfirmationMode = it.isDeleteFinalConfirmationMode &&
+                            isOwnerContext &&
+                            it.isEditMode &&
+                            it.isDeleteConfirmationMode,
                     )
                 }
             }
@@ -75,6 +79,8 @@ class UserProfileViewModel @Inject constructor(
             UserProfileUiAction.EnterManageProductsMode -> enterManageProductsMode()
             UserProfileUiAction.ExitManageProductsMode -> exitManageProductsMode()
             UserProfileUiAction.EnterDeleteConfirmationMode -> enterDeleteConfirmationMode()
+            UserProfileUiAction.EnterDeleteFinalConfirmationMode -> enterDeleteFinalConfirmationMode()
+            UserProfileUiAction.ExitDeleteFinalConfirmationMode -> exitDeleteFinalConfirmationMode()
             UserProfileUiAction.ExitDeleteConfirmationMode -> exitDeleteConfirmationMode()
             UserProfileUiAction.SaveMine -> saveMine()
             UserProfileUiAction.UpdateMine -> updateMine()
@@ -150,6 +156,7 @@ class UserProfileViewModel @Inject constructor(
                 isEditMode = false,
                 isManageProductsMode = false,
                 isDeleteConfirmationMode = false,
+                isDeleteFinalConfirmationMode = false,
                 errorMessage = null,
             )
         }
@@ -204,6 +211,7 @@ class UserProfileViewModel @Inject constructor(
                     isEditMode = false,
                     isManageProductsMode = false,
                     isDeleteConfirmationMode = false,
+                    isDeleteFinalConfirmationMode = false,
                     nameInput = "",
                     ownerInput = "",
                     contactInput = "",
@@ -233,6 +241,7 @@ class UserProfileViewModel @Inject constructor(
                                 isEditMode = false,
                                 isManageProductsMode = false,
                                 isDeleteConfirmationMode = false,
+                                isDeleteFinalConfirmationMode = false,
                             )
                         }
                         loadSellerProducts(sessionUserId)
@@ -296,6 +305,7 @@ class UserProfileViewModel @Inject constructor(
                 isEditMode = true,
                 isManageProductsMode = false,
                 isDeleteConfirmationMode = false,
+                isDeleteFinalConfirmationMode = false,
                 errorMessage = null,
             )
         }
@@ -309,6 +319,7 @@ class UserProfileViewModel @Inject constructor(
                     isEditMode = false,
                     isManageProductsMode = false,
                     isDeleteConfirmationMode = false,
+                    isDeleteFinalConfirmationMode = false,
                     errorMessage = null,
                 )
             }
@@ -320,6 +331,7 @@ class UserProfileViewModel @Inject constructor(
                 isEditMode = false,
                 isManageProductsMode = false,
                 isDeleteConfirmationMode = false,
+                isDeleteFinalConfirmationMode = false,
                 nameInput = profile.name,
                 ownerInput = profile.owner,
                 contactInput = profile.contact,
@@ -393,7 +405,7 @@ class UserProfileViewModel @Inject constructor(
             mutableUiState.update { it.copy(errorMessage = "Profile does not exist yet") }
             return
         }
-        if (!current.isDeleteConfirmationMode) {
+        if (!current.isDeleteFinalConfirmationMode) {
             mutableUiState.update { it.copy(errorMessage = "Confirm profile deletion first") }
             return
         }
@@ -419,6 +431,7 @@ class UserProfileViewModel @Inject constructor(
                             isEditMode = false,
                             isManageProductsMode = false,
                             isDeleteConfirmationMode = false,
+                            isDeleteFinalConfirmationMode = false,
                             sellerProducts = emptyList(),
                             isSellerProductsLoading = false,
                             sellerProductsErrorMessage = null,
@@ -455,6 +468,7 @@ class UserProfileViewModel @Inject constructor(
                 isEditMode = false,
                 isManageProductsMode = false,
                 isDeleteConfirmationMode = false,
+                isDeleteFinalConfirmationMode = false,
                 selectedSeller = selectedSeller,
             )
         }
@@ -472,6 +486,7 @@ class UserProfileViewModel @Inject constructor(
                 isManageProductsMode = true,
                 isEditMode = false,
                 isDeleteConfirmationMode = false,
+                isDeleteFinalConfirmationMode = false,
                 errorMessage = null,
             )
         }
@@ -495,13 +510,47 @@ class UserProfileViewModel @Inject constructor(
         mutableUiState.update {
             it.copy(
                 isDeleteConfirmationMode = true,
+                isDeleteFinalConfirmationMode = false,
+                errorMessage = null,
+            )
+        }
+    }
+
+    private fun enterDeleteFinalConfirmationMode() {
+        val current = uiState.value
+        if (!canEditCurrentProfile(current)) {
+            mutableUiState.update { it.copy(errorMessage = "Only profile owner can edit this profile") }
+            return
+        }
+        if (current.loadedProfile == null) {
+            mutableUiState.update { it.copy(errorMessage = "Profile does not exist yet") }
+            return
+        }
+        if (!current.isDeleteConfirmationMode) {
+            mutableUiState.update { it.copy(errorMessage = "Open delete confirmation first") }
+            return
+        }
+
+        mutableUiState.update {
+            it.copy(
+                isDeleteFinalConfirmationMode = true,
                 errorMessage = null,
             )
         }
     }
 
     private fun exitDeleteConfirmationMode() {
-        mutableUiState.update { it.copy(isDeleteConfirmationMode = false, errorMessage = null) }
+        mutableUiState.update {
+            it.copy(
+                isDeleteConfirmationMode = false,
+                isDeleteFinalConfirmationMode = false,
+                errorMessage = null,
+            )
+        }
+    }
+
+    private fun exitDeleteFinalConfirmationMode() {
+        mutableUiState.update { it.copy(isDeleteFinalConfirmationMode = false, errorMessage = null) }
     }
 
     private fun currentForm(): UserProfileForm {

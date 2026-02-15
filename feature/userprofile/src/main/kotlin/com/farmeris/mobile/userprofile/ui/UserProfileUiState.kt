@@ -22,6 +22,7 @@ data class UserProfileUiState(
     val isEditMode: Boolean = false,
     val isManageProductsMode: Boolean = false,
     val isDeleteConfirmationMode: Boolean = false,
+    val isDeleteFinalConfirmationMode: Boolean = false,
     val sellerSearchQuery: String = "",
     val sellerUsers: List<SellerUserListItem> = emptyList(),
     val isSellerUsersLoading: Boolean = false,
@@ -50,6 +51,8 @@ sealed interface UserProfileUiAction {
     data object EnterManageProductsMode : UserProfileUiAction
     data object ExitManageProductsMode : UserProfileUiAction
     data object EnterDeleteConfirmationMode : UserProfileUiAction
+    data object EnterDeleteFinalConfirmationMode : UserProfileUiAction
+    data object ExitDeleteFinalConfirmationMode : UserProfileUiAction
     data object ExitDeleteConfirmationMode : UserProfileUiAction
     data object SaveMine : UserProfileUiAction
     data object UpdateMine : UserProfileUiAction

@@ -117,7 +117,11 @@
     <string name="user_profile_delete_button">Delete My Profile</string>
     <string name="user_profile_delete_confirm_title">You are about to delete your profile</string>
     <string name="user_profile_delete_confirm_message">This action is permanent and cannot be undone. Are you sure you want to continue?</string>
+    <string name="user_profile_delete_continue_button">Continue</string>
+    <string name="user_profile_delete_final_confirm_title">Final confirmation required</string>
+    <string name="user_profile_delete_final_confirm_message">Deleting your profile will permanently remove your profile data. Confirm one last time to proceed.</string>
     <string name="user_profile_delete_confirm_button">Yes, Delete My Profile</string>
+    <string name="user_profile_delete_back_button">Back</string>
     <string name="user_profile_delete_cancel_button">Cancel</string>
     <string name="user_profile_summary_empty">Select a seller profile to view details and products.</string>
 
