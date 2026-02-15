@@ -1,7 +1,6 @@
 package com.farmeris.mobile.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,10 +44,10 @@ import com.farmeris.mobile.auth.ui.AuthMode
 import com.farmeris.mobile.auth.ui.AuthUiAction
 import com.farmeris.mobile.auth.ui.AuthUiState
 import com.farmeris.mobile.navigation.MainDestination
-import com.farmeris.mobile.products.model.ProductListItem
 import com.farmeris.mobile.products.owner.model.OwnerManagedProductImage
 import com.farmeris.mobile.products.owner.ui.OwnerProductsUiAction
 import com.farmeris.mobile.products.owner.ui.OwnerProductsUiState
+import com.farmeris.mobile.products.ui.ProductListItemCard
 import com.farmeris.mobile.products.viewer.ui.ViewerProductsUiState
 import com.farmeris.mobile.userprofile.ui.UserProfileUiAction
 import com.farmeris.mobile.userprofile.ui.UserProfileUiState
@@ -383,7 +382,7 @@ private fun ProductsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(viewerState.products, key = { it.id }) { item ->
-                ProductCard(
+                ProductListItemCard(
                     item = item,
                     onClick = { onProductSelected(item.id) },
                 )
@@ -902,24 +901,16 @@ private fun UserProfileDetailScreen(
             )
         } else {
             state.sellerProducts.forEach { product ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (isViewingOwnProfile) {
-                                onOpenOwnedProductManage(product.id)
-                            } else {
-                                onOpenSellerProducts(selectedSellerUserId)
-                            }
+                ProductListItemCard(
+                    item = product,
+                    onClick = {
+                        if (isViewingOwnProfile) {
+                            onOpenOwnedProductManage(product.id)
+                        } else {
+                            onOpenSellerProducts(selectedSellerUserId)
                         }
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(product.title, style = MaterialTheme.typography.titleMedium)
-                    Text(product.subtitle, style = MaterialTheme.typography.bodySmall)
-                    Text(product.priceLabel, style = MaterialTheme.typography.bodySmall)
-                }
+                    },
+                )
             }
         }
 
@@ -1131,36 +1122,6 @@ private fun AdminScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ProductCard(
-    item: ProductListItem,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        AsyncImage(
-            model = item.cardImageUrl,
-            contentDescription = stringResource(R.string.product_card_image_content_description),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp)
-                .background(Color.LightGray),
-            contentScale = ContentScale.Crop,
-        )
-        Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.product_card_seller_format, item.sellerId), style = MaterialTheme.typography.bodySmall)
-        Text(item.subtitle, style = MaterialTheme.typography.bodyMedium)
-        Text(item.priceLabel, style = MaterialTheme.typography.bodySmall)
-        Text(item.tagsLabel, style = MaterialTheme.typography.bodySmall)
     }
 }
 
