@@ -98,12 +98,12 @@ private fun ProductResponseDto.toDetail(): ProductDetail {
     ).distinct()
 
     return ProductDetail(
-        title = product.title,
-        description = product.description,
-        shortDescription = product.descriptionShort,
-        authorId = product.sellerId,
-        priceLabel = if (firstPrice != null) "$firstPrice EUR" else "Price on request",
-        tagsLabel = if (tagNames.isEmpty()) "No tags" else tagNames.joinToString(", "),
+        title = product.title.takeIf { it.isNotBlank() },
+        description = product.description.takeIf { it.isNotBlank() },
+        shortDescription = product.descriptionShort?.takeIf { it.isNotBlank() },
+        authorId = product.sellerId.takeIf { it.isNotBlank() },
+        priceLabel = firstPrice?.let { "$it EUR" },
+        tagsLabel = tagNames.takeIf { it.isNotEmpty() }?.joinToString(", "),
         imageUrls = imageUrls,
     )
 }

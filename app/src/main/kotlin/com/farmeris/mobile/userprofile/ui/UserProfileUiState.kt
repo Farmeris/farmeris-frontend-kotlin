@@ -17,6 +17,8 @@ data class UserProfileUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val hasSession: Boolean = false,
+    val sessionUserId: String? = null,
+    val isEditMode: Boolean = false,
 )
 
 sealed interface UserProfileUiAction {
@@ -31,6 +33,8 @@ sealed interface UserProfileUiAction {
     data class LegalAddressChanged(val value: String) : UserProfileUiAction
     data object LoadByLookupUserId : UserProfileUiAction
     data object LoadMine : UserProfileUiAction
+    data object EnterEditMode : UserProfileUiAction
+    data object CancelEditMode : UserProfileUiAction
     data object SaveMine : UserProfileUiAction
     data object UpdateMine : UserProfileUiAction
     data object DeleteMine : UserProfileUiAction

@@ -37,9 +37,13 @@ class UserProfileViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.session.collect { session ->
                 mutableUiState.update {
+                    val sessionUserId = session?.userId
+                    val isOwnerOfLoadedProfile = sessionUserId != null && it.loadedProfile?.userId == sessionUserId
                     it.copy(
                         hasSession = session != null,
-                        lookupUserIdInput = session?.userId ?: it.lookupUserIdInput,
+                        sessionUserId = sessionUserId,
+                        lookupUserIdInput = sessionUserId ?: it.lookupUserIdInput,
+                        isEditMode = it.isEditMode && isOwnerOfLoadedProfile,
                     )
                 }
             }
@@ -59,6 +63,8 @@ class UserProfileViewModel @Inject constructor(
             is UserProfileUiAction.LegalAddressChanged -> onLegalAddressChanged(action.value)
             UserProfileUiAction.LoadByLookupUserId -> loadByLookupUserId()
             UserProfileUiAction.LoadMine -> loadMine()
+            UserProfileUiAction.EnterEditMode -> enterEditMode()
+            UserProfileUiAction.CancelEditMode -> cancelEditMode()
             UserProfileUiAction.SaveMine -> saveMine()
             UserProfileUiAction.UpdateMine -> updateMine()
             UserProfileUiAction.DeleteMine -> deleteMine()
@@ -118,7 +124,41 @@ class UserProfileViewModel @Inject constructor(
         }
     }
 
+    private fun enterEditMode() {
+        val current = uiState.value
+        if (!canEditCurrentProfile(current)) {
+            mutableUiState.update { it.copy(errorMessage = "Only profile owner can edit this profile") }
+            return
+        }
+
+        mutableUiState.update { it.copy(isEditMode = true, errorMessage = null) }
+    }
+
+    private fun cancelEditMode() {
+        val profile = uiState.value.loadedProfile ?: return
+        mutableUiState.update {
+            it.copy(
+                isEditMode = false,
+                nameInput = profile.name,
+                ownerInput = profile.owner,
+                contactInput = profile.contact,
+                addressInput = profile.address,
+                businessRegistrationNumberInput = profile.businessRegistrationNumber,
+                taxIdInput = profile.taxId,
+                vatNumberInput = profile.vatNumber,
+                legalAddressInput = profile.legalAddress,
+                errorMessage = null,
+            )
+        }
+    }
+
     private fun saveMine() {
+        val current = uiState.value
+        if (!canEditCurrentProfile(current)) {
+            mutableUiState.update { it.copy(errorMessage = "Only profile owner can edit this profile") }
+            return
+        }
+
         viewModelScope.launch {
             mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.saveMine(currentForm())
@@ -137,6 +177,12 @@ class UserProfileViewModel @Inject constructor(
     }
 
     private fun updateMine() {
+        val current = uiState.value
+        if (!canEditCurrentProfile(current)) {
+            mutableUiState.update { it.copy(errorMessage = "Only profile owner can edit this profile") }
+            return
+        }
+
         viewModelScope.launch {
             mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.updateMine(currentForm())
@@ -155,6 +201,12 @@ class UserProfileViewModel @Inject constructor(
     }
 
     private fun deleteMine() {
+        val current = uiState.value
+        if (!canEditCurrentProfile(current)) {
+            mutableUiState.update { it.copy(errorMessage = "Only profile owner can edit this profile") }
+            return
+        }
+
         viewModelScope.launch {
             mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.deleteMine()
@@ -173,6 +225,7 @@ class UserProfileViewModel @Inject constructor(
                             taxIdInput = "",
                             vatNumberInput = "",
                             legalAddressInput = "",
+                            isEditMode = false,
                         )
                     }
                     mutableEffects.emit(UserProfileUiEffect.ShowMessage(message.ifBlank { "Profile deleted" }))
@@ -198,6 +251,7 @@ class UserProfileViewModel @Inject constructor(
                 vatNumberInput = profile.vatNumber,
                 legalAddressInput = profile.legalAddress,
                 errorMessage = null,
+                isEditMode = false,
             )
         }
     }
@@ -214,5 +268,11 @@ class UserProfileViewModel @Inject constructor(
             vatNumber = state.vatNumberInput,
             legalAddress = state.legalAddressInput,
         )
+    }
+
+    private fun canEditCurrentProfile(state: UserProfileUiState): Boolean {
+        val profileUserId = state.loadedProfile?.userId ?: return false
+        val sessionUserId = state.sessionUserId ?: return false
+        return profileUserId == sessionUserId
     }
 }

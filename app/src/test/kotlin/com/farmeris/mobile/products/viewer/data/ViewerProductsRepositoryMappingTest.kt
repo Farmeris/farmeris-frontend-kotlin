@@ -10,6 +10,7 @@ import java.math.BigDecimal
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -122,6 +123,40 @@ class ViewerProductsRepositoryMappingTest {
             ),
             detail.imageUrls,
         )
+    }
+
+    @Test
+    fun getDetail_omitsMissingFieldsWhenSourceDataIsEmpty() = runTest {
+        val emptyResponse = ProductResponseDto(
+            product = ProductDto(
+                id = "product-empty",
+                title = "",
+                description = "",
+                descriptionShort = "   ",
+                sellerId = "",
+            ),
+            galleryImages = emptyList(),
+            cardImages = emptyList(),
+            tags = emptyList(),
+        )
+        val repository = ViewerProductsRepository(
+            api = FakeViewerProductsApi(
+                productsBySeller = listOf(emptyResponse),
+                productDetail = emptyResponse,
+            ),
+        )
+
+        val result = repository.getDetail("product-empty")
+
+        assertTrue(result.isSuccess)
+        val detail = result.getOrThrow()
+        assertNull(detail.title)
+        assertNull(detail.description)
+        assertNull(detail.shortDescription)
+        assertNull(detail.authorId)
+        assertNull(detail.priceLabel)
+        assertNull(detail.tagsLabel)
+        assertTrue(detail.imageUrls.isEmpty())
     }
 }
 

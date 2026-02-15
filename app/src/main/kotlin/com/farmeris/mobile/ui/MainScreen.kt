@@ -608,25 +608,14 @@ private fun ProductDetailScreen(
             CircularProgressIndicator(modifier = Modifier.size(28.dp))
         }
         ErrorText(state.detailErrorMessage)
-        val detail = state.detail
-        if (detail == null) {
+        val detail = state.detail ?: return@Column
+        detail.title?.let { title ->
             Text(
-                text = stringResource(R.string.product_detail_title_placeholder),
+                text = title,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
-            Text(
-                text = stringResource(R.string.product_detail_body_placeholder),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            return@Column
         }
-
-        Text(
-            text = detail.title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-        )
         if (!detail.shortDescription.isNullOrBlank()) {
             Text(
                 text = stringResource(R.string.product_detail_short_description_label),
@@ -638,38 +627,41 @@ private fun ProductDetailScreen(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Text(
-            text = stringResource(R.string.product_detail_author_format, detail.authorId),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Text(
-            text = stringResource(R.string.product_detail_price_format, detail.priceLabel),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Text(
-            text = stringResource(R.string.product_detail_tags_format, detail.tagsLabel),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Text(
-            text = stringResource(R.string.product_detail_description_label),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            text = detail.description,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            text = stringResource(R.string.product_detail_gallery_label),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-        if (detail.imageUrls.isEmpty()) {
+        detail.authorId?.let { authorId ->
             Text(
-                text = stringResource(R.string.product_detail_no_images),
+                text = stringResource(R.string.product_detail_author_format, authorId),
                 style = MaterialTheme.typography.bodySmall,
             )
-        } else {
+        }
+        detail.priceLabel?.let { priceLabel ->
+            Text(
+                text = stringResource(R.string.product_detail_price_format, priceLabel),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        detail.tagsLabel?.let { tagsLabel ->
+            Text(
+                text = stringResource(R.string.product_detail_tags_format, tagsLabel),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (!detail.description.isNullOrBlank()) {
+            Text(
+                text = stringResource(R.string.product_detail_description_label),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = detail.description,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        if (detail.imageUrls.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.product_detail_gallery_label),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -698,7 +690,10 @@ private fun UserProfileScreen(
     state: UserProfileUiState,
     onAction: (UserProfileUiAction) -> Unit,
 ) {
-    val canMutateMine = state.hasSession && !state.isLoading
+    val canLoadMine = state.hasSession && !state.isLoading
+    val loadedProfile = state.loadedProfile
+    val isOwnerOfLoadedProfile = loadedProfile != null && state.sessionUserId == loadedProfile.userId
+    val canEditProfile = isOwnerOfLoadedProfile && !state.isLoading
 
     Column(
         modifier = Modifier
@@ -727,97 +722,166 @@ private fun UserProfileScreen(
             }
             Button(
                 onClick = { onAction(UserProfileUiAction.LoadMine) },
-                enabled = canMutateMine,
+                enabled = canLoadMine,
                 modifier = Modifier.weight(1f),
             ) {
                 Text(stringResource(R.string.user_profile_load_my_button))
             }
         }
 
-        OutlinedTextField(
-            value = state.nameInput,
-            onValueChange = { onAction(UserProfileUiAction.NameChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.user_profile_name_label)) },
-        )
-        OutlinedTextField(
-            value = state.ownerInput,
-            onValueChange = { onAction(UserProfileUiAction.OwnerChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.user_profile_owner_label)) },
-        )
-        OutlinedTextField(
-            value = state.contactInput,
-            onValueChange = { onAction(UserProfileUiAction.ContactChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.user_profile_contact_label)) },
-        )
-        OutlinedTextField(
-            value = state.addressInput,
-            onValueChange = { onAction(UserProfileUiAction.AddressChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.user_profile_address_label)) },
-        )
-        OutlinedTextField(
-            value = state.businessRegistrationNumberInput,
-            onValueChange = { onAction(UserProfileUiAction.BusinessRegistrationNumberChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.user_profile_business_registration_label)) },
-        )
-        OutlinedTextField(
-            value = state.taxIdInput,
-            onValueChange = { onAction(UserProfileUiAction.TaxIdChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.user_profile_tax_id_label)) },
-        )
-        OutlinedTextField(
-            value = state.vatNumberInput,
-            onValueChange = { onAction(UserProfileUiAction.VatNumberChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.user_profile_vat_label)) },
-        )
-        OutlinedTextField(
-            value = state.legalAddressInput,
-            onValueChange = { onAction(UserProfileUiAction.LegalAddressChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.user_profile_legal_address_label)) },
-        )
+        if (loadedProfile == null) {
+            Text(
+                text = stringResource(R.string.user_profile_summary_empty),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } else {
+            Text(
+                text = stringResource(R.string.user_profile_profile_section_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = stringResource(R.string.user_profile_user_id_format, loadedProfile.userId),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            UserProfileFieldText(
+                label = stringResource(R.string.user_profile_name_label),
+                value = loadedProfile.name,
+            )
+            UserProfileFieldText(
+                label = stringResource(R.string.user_profile_owner_label),
+                value = loadedProfile.owner,
+            )
+            UserProfileFieldText(
+                label = stringResource(R.string.user_profile_contact_label),
+                value = loadedProfile.contact,
+            )
+            UserProfileFieldText(
+                label = stringResource(R.string.user_profile_address_label),
+                value = loadedProfile.address,
+            )
+            UserProfileFieldText(
+                label = stringResource(R.string.user_profile_business_registration_label),
+                value = loadedProfile.businessRegistrationNumber,
+            )
+            UserProfileFieldText(
+                label = stringResource(R.string.user_profile_tax_id_label),
+                value = loadedProfile.taxId,
+            )
+            UserProfileFieldText(
+                label = stringResource(R.string.user_profile_vat_label),
+                value = loadedProfile.vatNumber,
+            )
+            UserProfileFieldText(
+                label = stringResource(R.string.user_profile_legal_address_label),
+                value = loadedProfile.legalAddress,
+            )
+        }
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+        if (isOwnerOfLoadedProfile && !state.isEditMode) {
             Button(
-                onClick = { onAction(UserProfileUiAction.SaveMine) },
-                enabled = canMutateMine,
-                modifier = Modifier.weight(1f),
+                onClick = { onAction(UserProfileUiAction.EnterEditMode) },
+                enabled = canEditProfile,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(R.string.user_profile_save_button))
-            }
-            Button(
-                onClick = { onAction(UserProfileUiAction.UpdateMine) },
-                enabled = canMutateMine,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.user_profile_update_button))
+                Text(stringResource(R.string.user_profile_edit_button))
             }
         }
-        OutlinedButton(
-            onClick = { onAction(UserProfileUiAction.DeleteMine) },
-            enabled = canMutateMine,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.user_profile_delete_button))
+
+        if (isOwnerOfLoadedProfile && state.isEditMode) {
+            Text(
+                text = stringResource(R.string.user_profile_edit_section_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            OutlinedTextField(
+                value = state.nameInput,
+                onValueChange = { onAction(UserProfileUiAction.NameChanged(it)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.user_profile_name_label)) },
+            )
+            OutlinedTextField(
+                value = state.ownerInput,
+                onValueChange = { onAction(UserProfileUiAction.OwnerChanged(it)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.user_profile_owner_label)) },
+            )
+            OutlinedTextField(
+                value = state.contactInput,
+                onValueChange = { onAction(UserProfileUiAction.ContactChanged(it)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.user_profile_contact_label)) },
+            )
+            OutlinedTextField(
+                value = state.addressInput,
+                onValueChange = { onAction(UserProfileUiAction.AddressChanged(it)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.user_profile_address_label)) },
+            )
+            OutlinedTextField(
+                value = state.businessRegistrationNumberInput,
+                onValueChange = { onAction(UserProfileUiAction.BusinessRegistrationNumberChanged(it)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.user_profile_business_registration_label)) },
+            )
+            OutlinedTextField(
+                value = state.taxIdInput,
+                onValueChange = { onAction(UserProfileUiAction.TaxIdChanged(it)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.user_profile_tax_id_label)) },
+            )
+            OutlinedTextField(
+                value = state.vatNumberInput,
+                onValueChange = { onAction(UserProfileUiAction.VatNumberChanged(it)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.user_profile_vat_label)) },
+            )
+            OutlinedTextField(
+                value = state.legalAddressInput,
+                onValueChange = { onAction(UserProfileUiAction.LegalAddressChanged(it)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.user_profile_legal_address_label)) },
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Button(
+                    onClick = { onAction(UserProfileUiAction.SaveMine) },
+                    enabled = canEditProfile,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.user_profile_save_button))
+                }
+                Button(
+                    onClick = { onAction(UserProfileUiAction.UpdateMine) },
+                    enabled = canEditProfile,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.user_profile_update_button))
+                }
+            }
+            OutlinedButton(
+                onClick = { onAction(UserProfileUiAction.CancelEditMode) },
+                enabled = canEditProfile,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.user_profile_cancel_edit_button))
+            }
+            OutlinedButton(
+                onClick = { onAction(UserProfileUiAction.DeleteMine) },
+                enabled = canEditProfile,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.user_profile_delete_button))
+            }
         }
 
         if (state.isLoading) {
             CircularProgressIndicator(modifier = Modifier.size(28.dp))
         }
         ErrorText(state.errorMessage)
-        Text(
-            text = state.loadedProfile?.summary() ?: stringResource(R.string.user_profile_summary_empty),
-            style = MaterialTheme.typography.bodySmall,
-        )
     }
 }
 
@@ -992,4 +1056,18 @@ private fun ErrorText(message: String?) {
         )
         Spacer(modifier = Modifier.height(2.dp))
     }
+}
+
+@Composable
+private fun UserProfileFieldText(
+    label: String,
+    value: String,
+) {
+    if (value.isBlank()) {
+        return
+    }
+    Text(
+        text = "$label: $value",
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
