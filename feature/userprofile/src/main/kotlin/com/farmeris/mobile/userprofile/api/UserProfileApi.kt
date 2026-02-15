@@ -18,12 +18,12 @@ interface UserProfileApi {
     @GET("user-info/{userId}")
     suspend fun getUserInfoByUserId(@Path("userId") userId: String): UserInfoDto
 
-    @POST("user_info/")
+    @POST("user_info")
     suspend fun createOrUpdateMyUserInfo(@Body payload: UpsertUserInfoRequestDto): UserInfoDto
 
-    @PUT("user_info/")
+    @PUT("user_info")
     suspend fun updateMyUserInfo(@Body payload: UpsertUserInfoRequestDto): UserInfoDto
 
-    @DELETE("user_info/")
+    @DELETE("user_info")
     suspend fun deleteMyUserInfo(): ErrorResponseDto
 }
