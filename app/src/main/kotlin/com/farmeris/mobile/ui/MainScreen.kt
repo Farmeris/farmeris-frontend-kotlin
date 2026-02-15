@@ -1038,34 +1038,26 @@ private fun UserProfileDetailScreen(
                 label = { Text(stringResource(R.string.user_profile_legal_address_label)) },
             )
 
-            if (loadedProfile == null) {
-                Button(
-                    onClick = { onAction(UserProfileUiAction.SaveMine) },
-                    enabled = canEditProfile,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.user_profile_save_button))
-                }
-            } else {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Button(
-                        onClick = { onAction(UserProfileUiAction.SaveMine) },
-                        enabled = canEditProfile,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.user_profile_save_button))
+            Button(
+                onClick = {
+                    if (loadedProfile == null) {
+                        onAction(UserProfileUiAction.SaveMine)
+                    } else {
+                        onAction(UserProfileUiAction.UpdateMine)
                     }
-                    Button(
-                        onClick = { onAction(UserProfileUiAction.UpdateMine) },
-                        enabled = canEditProfile,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.user_profile_update_button))
-                    }
-                }
+                },
+                enabled = canEditProfile,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(
+                        if (loadedProfile == null) {
+                            R.string.user_profile_save_button
+                        } else {
+                            R.string.user_profile_update_button
+                        },
+                    ),
+                )
             }
             OutlinedButton(
                 onClick = { onAction(UserProfileUiAction.CancelEditMode) },
