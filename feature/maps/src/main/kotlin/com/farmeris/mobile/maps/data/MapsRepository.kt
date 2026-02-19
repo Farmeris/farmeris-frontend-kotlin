@@ -38,9 +38,7 @@ class MapsRepository @Inject constructor(
 
             val locations = locationsResult
                 .getOrDefault(emptyList())
-                .distinctBy { it.userId }
                 .map { it.toMapLocationPoint() }
-                .sortedBy { it.userId }
 
             val regions = regionsResult
                 .getOrDefault(emptyList())

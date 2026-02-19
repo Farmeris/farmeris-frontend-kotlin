@@ -36,6 +36,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.farmeris.mobile.R
 import com.farmeris.mobile.maps.model.MapLocationPoint
 import com.farmeris.mobile.maps.model.MapRegionItem
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
@@ -92,12 +98,19 @@ private const val SELECTED_REGION_LABEL_LAYER_ID = "selected-region-label-layer"
 
 private const val LOCATIONS_LAYER_ID = "locations-layer"
 private const val SELECTED_LOCATION_LAYER_ID = "selected-locations-layer"
+private val boundaryJsonCodec = Json { ignoreUnknownKeys = true }
 
 @Composable
 fun MapScreen(
     state: MapsUiState,
     onAction: (MapsUiAction) -> Unit,
 ) {
+    LaunchedEffect(state.isLoading, state.locations, state.regions, state.errorMessage) {
+        if (!state.isLoading && state.locations.isEmpty() && state.regions.isEmpty() && state.errorMessage == null) {
+            onAction(MapsUiAction.LoadMapData)
+        }
+    }
+
     val selectedLocation = state.locations.firstOrNull { it.userId == state.selectedLocationUserId }
     val selectedRegion = state.regions.firstOrNull { it.stateProvince == state.selectedRegionStateProvince }
 
@@ -135,6 +148,10 @@ fun MapScreen(
         }
 
         MapsErrorText(state.errorMessage)
+        Text(
+            text = "Points: ${state.locations.size} | Regions: ${state.regions.size}",
+            style = MaterialTheme.typography.bodySmall,
+        )
 
         Surface(
             modifier = Modifier
@@ -574,11 +591,11 @@ private fun syncLayerVisibility(
     hasRegions: Boolean,
     hasLocations: Boolean,
 ) {
-    val showLocations = hasLocations && zoom >= REGION_MARKER_ZOOM_THRESHOLD
+    val showLocations = hasLocations && (zoom >= REGION_MARKER_ZOOM_THRESHOLD || !hasRegions)
     setLayerVisibility(style, LOCATIONS_LAYER_ID, showLocations)
     setLayerVisibility(style, SELECTED_LOCATION_LAYER_ID, showLocations)
 
-    val showRegions = hasRegions
+    val showRegions = hasRegions && zoom < REGION_MARKER_ZOOM_THRESHOLD
     setLayerVisibility(style, REGIONS_FILL_LAYER_ID, showRegions)
     setLayerVisibility(style, REGIONS_LINE_LAYER_ID, showRegions)
     setLayerVisibility(style, REGIONS_LABEL_LAYER_ID, showRegions)
@@ -604,8 +621,9 @@ private fun emptyFeatureCollection(): FeatureCollection {
 }
 
 private fun MapRegionItem.toFeatureOrNull(): Feature? {
+    val normalizedBoundaryJson = normalizeGeoBoundaryJson(geoBoundary) ?: return null
     val geometry = runCatching {
-        GeometryGeoJson.fromJson(geoBoundary)
+        GeometryGeoJson.fromJson(normalizedBoundaryJson)
     }.getOrNull() ?: return null
 
     return Feature.fromGeometry(geometry).apply {
@@ -615,4 +633,36 @@ private fun MapRegionItem.toFeatureOrNull(): Feature? {
         addNumberProperty("centroid_latitude", centroidLatitude)
         addNumberProperty("centroid_longitude", centroidLongitude)
     }
+}
+
+private fun normalizeGeoBoundaryJson(rawBoundary: String): String? {
+    val geometryElement = runCatching {
+        boundaryJsonCodec.parseToJsonElement(rawBoundary)
+    }.getOrNull() as? JsonObject ?: return null
+
+    if (geometryElement["type"] != null) {
+        return geometryElement.toString()
+    }
+
+    val coordinates = geometryElement["coordinates"] ?: return null
+    val inferredType = inferGeometryType(coordinates) ?: return null
+    return buildJsonObject {
+        put("type", inferredType)
+        put("coordinates", coordinates)
+    }.toString()
+}
+
+private fun inferGeometryType(coordinates: JsonElement): String? {
+    return when (coordinateDepth(coordinates)) {
+        3 -> "Polygon"
+        4 -> "MultiPolygon"
+        else -> null
+    }
+}
+
+private fun coordinateDepth(value: JsonElement): Int {
+    if (value !is JsonArray || value.isEmpty()) {
+        return 0
+    }
+    return 1 + coordinateDepth(value.first())
 }
