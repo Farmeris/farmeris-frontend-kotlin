@@ -1,10 +1,6 @@
 package com.farmeris.mobile.maps.ui
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,11 +46,14 @@ import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property.NONE
 import org.maplibre.android.style.layers.Property.VISIBLE
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.PropertyFactory.circleColor
+import org.maplibre.android.style.layers.PropertyFactory.circleOpacity
+import org.maplibre.android.style.layers.PropertyFactory.circleRadius
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.fillColor
 import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
-import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
-import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
-import org.maplibre.android.style.layers.PropertyFactory.iconImage
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyFactory.textAllowOverlap
@@ -72,11 +71,12 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.gson.GeometryGeoJson
 
-private const val MAP_STYLE_URI = "https://demotiles.maplibre.org/style.json"
+private const val MAP_STYLE_URI = "https://tiles.openfreemap.org/styles/bright"
 private const val DEFAULT_CENTER_LATITUDE = 48.7
 private const val DEFAULT_CENTER_LONGITUDE = 19.5
 private const val DEFAULT_ZOOM = 7.0
 private const val REGION_MARKER_ZOOM_THRESHOLD = 8.0
+private const val REGION_CLICK_DETAIL_ZOOM = 10.0
 
 private const val REGIONS_SOURCE_ID = "regions-source"
 private const val SELECTED_REGION_SOURCE_ID = "selected-region-source"
@@ -92,10 +92,6 @@ private const val SELECTED_REGION_LABEL_LAYER_ID = "selected-region-label-layer"
 
 private const val LOCATIONS_LAYER_ID = "locations-layer"
 private const val SELECTED_LOCATION_LAYER_ID = "selected-locations-layer"
-
-private const val MARKER_RED_ICON_ID = "marker-red"
-private const val MARKER_YELLOW_ICON_ID = "marker-yellow"
-private const val MARKER_BLUE_ICON_ID = "marker-blue"
 
 @Composable
 fun MapScreen(
@@ -281,6 +277,7 @@ private fun MapLibreMapView(
                             style = liveStyle,
                             zoom = map.cameraPosition.zoom,
                             hasRegions = currentState.regions.isNotEmpty(),
+                            hasLocations = currentState.locations.isNotEmpty(),
                         )
                     }
                 }
@@ -353,7 +350,10 @@ private fun handleMapClick(
             onAction(MapsUiAction.SelectRegion(stateProvince))
             val region = state.regions.firstOrNull { it.stateProvince == stateProvince }
             if (region != null) {
-                val targetZoom = (zoom + 2.0).coerceAtMost(12.0)
+                val targetZoom = (zoom + 2.0)
+                    .coerceAtLeast(REGION_MARKER_ZOOM_THRESHOLD)
+                    .coerceAtLeast(REGION_CLICK_DETAIL_ZOOM)
+                    .coerceAtMost(12.0)
                 map.animateCamera(
                     CameraUpdateFactory.newLatLngZoom(
                         LatLng(region.centroidLatitude, region.centroidLongitude),
@@ -400,16 +400,6 @@ private fun handleMapClick(
 }
 
 private fun ensureMapStyle(style: Style) {
-    if (style.getImage(MARKER_RED_ICON_ID) == null) {
-        style.addImage(MARKER_RED_ICON_ID, createMarkerBitmap(Color.parseColor("#d32f2f")))
-    }
-    if (style.getImage(MARKER_YELLOW_ICON_ID) == null) {
-        style.addImage(MARKER_YELLOW_ICON_ID, createMarkerBitmap(Color.parseColor("#f9a825")))
-    }
-    if (style.getImage(MARKER_BLUE_ICON_ID) == null) {
-        style.addImage(MARKER_BLUE_ICON_ID, createMarkerBitmap(Color.parseColor("#1976d2")))
-    }
-
     if (style.getSource(REGIONS_SOURCE_ID) == null) {
         style.addSource(GeoJsonSource(REGIONS_SOURCE_ID, emptyFeatureCollection()))
     }
@@ -491,21 +481,25 @@ private fun ensureMapStyle(style: Style) {
 
     if (style.getLayer(LOCATIONS_LAYER_ID) == null) {
         style.addLayer(
-            SymbolLayer(LOCATIONS_LAYER_ID, LOCATIONS_SOURCE_ID)
+            CircleLayer(LOCATIONS_LAYER_ID, LOCATIONS_SOURCE_ID)
                 .withProperties(
-                    iconImage(MARKER_RED_ICON_ID),
-                    iconAllowOverlap(true),
-                    iconIgnorePlacement(true),
+                    circleRadius(6f),
+                    circleColor(Color.parseColor("#d32f2f")),
+                    circleOpacity(0.95f),
+                    circleStrokeColor(Color.WHITE),
+                    circleStrokeWidth(1.8f),
                 ),
         )
     }
     if (style.getLayer(SELECTED_LOCATION_LAYER_ID) == null) {
         style.addLayer(
-            SymbolLayer(SELECTED_LOCATION_LAYER_ID, SELECTED_LOCATION_SOURCE_ID)
+            CircleLayer(SELECTED_LOCATION_LAYER_ID, SELECTED_LOCATION_SOURCE_ID)
                 .withProperties(
-                    iconImage(MARKER_BLUE_ICON_ID),
-                    iconAllowOverlap(true),
-                    iconIgnorePlacement(true),
+                    circleRadius(8f),
+                    circleColor(Color.parseColor("#1976d2")),
+                    circleOpacity(1.0f),
+                    circleStrokeColor(Color.WHITE),
+                    circleStrokeWidth(2.2f),
                 ),
         )
     }
@@ -556,12 +550,12 @@ private fun updateMapStyleData(
     style.getSourceAs<GeoJsonSource>(SELECTED_REGION_SOURCE_ID)
         ?.setGeoJson(featureCollectionFrom(selectedRegionFeatures))
 
-    style.getLayerAs<SymbolLayer>(LOCATIONS_LAYER_ID)?.setProperties(
-        iconImage(
+    style.getLayerAs<CircleLayer>(LOCATIONS_LAYER_ID)?.setProperties(
+        circleColor(
             if (state.activeQuery.isNullOrBlank()) {
-                MARKER_RED_ICON_ID
+                Color.parseColor("#d32f2f")
             } else {
-                MARKER_YELLOW_ICON_ID
+                Color.parseColor("#f9a825")
             },
         ),
     )
@@ -570,6 +564,7 @@ private fun updateMapStyleData(
         style = style,
         zoom = zoom,
         hasRegions = state.regions.isNotEmpty(),
+        hasLocations = state.locations.isNotEmpty(),
     )
 }
 
@@ -577,12 +572,13 @@ private fun syncLayerVisibility(
     style: Style,
     zoom: Double,
     hasRegions: Boolean,
+    hasLocations: Boolean,
 ) {
-    val showLocations = zoom >= REGION_MARKER_ZOOM_THRESHOLD || !hasRegions
+    val showLocations = hasLocations && zoom >= REGION_MARKER_ZOOM_THRESHOLD
     setLayerVisibility(style, LOCATIONS_LAYER_ID, showLocations)
     setLayerVisibility(style, SELECTED_LOCATION_LAYER_ID, showLocations)
 
-    val showRegions = hasRegions && !showLocations
+    val showRegions = hasRegions
     setLayerVisibility(style, REGIONS_FILL_LAYER_ID, showRegions)
     setLayerVisibility(style, REGIONS_LINE_LAYER_ID, showRegions)
     setLayerVisibility(style, REGIONS_LABEL_LAYER_ID, showRegions)
@@ -619,39 +615,4 @@ private fun MapRegionItem.toFeatureOrNull(): Feature? {
         addNumberProperty("centroid_latitude", centroidLatitude)
         addNumberProperty("centroid_longitude", centroidLongitude)
     }
-}
-
-private fun createMarkerBitmap(colorInt: Int): Bitmap {
-    val width = 64
-    val height = 84
-    val radius = 20f
-    val centerX = width / 2f
-    val centerY = 26f
-
-    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-
-    val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = colorInt
-        style = Paint.Style.FILL
-    }
-    val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        style = Paint.Style.STROKE
-        strokeWidth = 3f
-    }
-
-    canvas.drawCircle(centerX, centerY, radius, fillPaint)
-    canvas.drawCircle(centerX, centerY, radius, strokePaint)
-
-    val pinPath = Path().apply {
-        moveTo(centerX - 10f, centerY + 12f)
-        lineTo(centerX + 10f, centerY + 12f)
-        lineTo(centerX, height - 10f)
-        close()
-    }
-    canvas.drawPath(pinPath, fillPaint)
-    canvas.drawPath(pinPath, strokePaint)
-
-    return bitmap
 }
