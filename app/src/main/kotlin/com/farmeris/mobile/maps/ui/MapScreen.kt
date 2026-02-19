@@ -1,6 +1,7 @@
 package com.farmeris.mobile.maps.ui
 
 import android.graphics.Color
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,10 +96,13 @@ private const val REGIONS_LABEL_LAYER_ID = "regions-label-layer"
 private const val SELECTED_REGION_FILL_LAYER_ID = "selected-region-fill-layer"
 private const val SELECTED_REGION_LINE_LAYER_ID = "selected-region-line-layer"
 private const val SELECTED_REGION_LABEL_LAYER_ID = "selected-region-label-layer"
+private const val REGIONS_LABEL_SOURCE_ID = "regions-label-source"
+private const val SELECTED_REGION_LABEL_SOURCE_ID = "selected-region-label-source"
 
 private const val LOCATIONS_LAYER_ID = "locations-layer"
 private const val SELECTED_LOCATION_LAYER_ID = "selected-locations-layer"
 private val boundaryJsonCodec = Json { ignoreUnknownKeys = true }
+private const val MAP_LOG_TAG = "FarmerisMap"
 
 @Composable
 fun MapScreen(
@@ -351,43 +355,6 @@ private fun handleMapClick(
     val point = map.projection.toScreenLocation(clickLatLng)
     val zoom = map.cameraPosition.zoom
 
-    if (zoom < REGION_MARKER_ZOOM_THRESHOLD) {
-        val regionFeatures = map.queryRenderedFeatures(
-            point,
-            REGIONS_FILL_LAYER_ID,
-            SELECTED_REGION_FILL_LAYER_ID,
-        )
-
-        val stateProvince = regionFeatures.firstOrNull()
-            ?.takeIf { it.hasProperty("state_province") }
-            ?.getStringProperty("state_province")
-            ?.takeIf { it.isNotBlank() }
-
-        if (stateProvince != null) {
-            onAction(MapsUiAction.SelectRegion(stateProvince))
-            val region = state.regions.firstOrNull { it.stateProvince == stateProvince }
-            if (region != null) {
-                val targetZoom = (zoom + 2.0)
-                    .coerceAtLeast(REGION_MARKER_ZOOM_THRESHOLD)
-                    .coerceAtLeast(REGION_CLICK_DETAIL_ZOOM)
-                    .coerceAtMost(12.0)
-                map.animateCamera(
-                    CameraUpdateFactory.newLatLngZoom(
-                        LatLng(region.centroidLatitude, region.centroidLongitude),
-                        targetZoom,
-                    ),
-                    1000,
-                )
-            }
-            return true
-        }
-
-        if (state.selectedRegionStateProvince != null) {
-            onAction(MapsUiAction.SelectRegion(null))
-        }
-        return false
-    }
-
     val locationFeatures = map.queryRenderedFeatures(
         point,
         SELECTED_LOCATION_LAYER_ID,
@@ -409,8 +376,38 @@ private fun handleMapClick(
         return true
     }
 
-    if (state.selectedLocationUserId != null) {
-        onAction(MapsUiAction.SelectLocation(null))
+    val regionFeatures = map.queryRenderedFeatures(
+        point,
+        REGIONS_FILL_LAYER_ID,
+        SELECTED_REGION_FILL_LAYER_ID,
+    )
+
+    val stateProvince = regionFeatures.firstOrNull()
+        ?.takeIf { it.hasProperty("state_province") }
+        ?.getStringProperty("state_province")
+        ?.takeIf { it.isNotBlank() }
+
+    if (stateProvince != null) {
+        onAction(MapsUiAction.SelectRegion(stateProvince))
+        val region = state.regions.firstOrNull { it.stateProvince == stateProvince }
+        if (region != null) {
+            val targetZoom = (zoom + 2.0)
+                .coerceAtLeast(REGION_MARKER_ZOOM_THRESHOLD)
+                .coerceAtLeast(REGION_CLICK_DETAIL_ZOOM)
+                .coerceAtMost(12.0)
+            map.animateCamera(
+                CameraUpdateFactory.newLatLngZoom(
+                    LatLng(region.centroidLatitude, region.centroidLongitude),
+                    targetZoom,
+                ),
+                1000,
+            )
+        }
+        return true
+    }
+
+    if (state.selectedLocationUserId != null || state.selectedRegionStateProvince != null) {
+        onAction(MapsUiAction.ClearSelections)
     }
 
     return false
@@ -423,6 +420,12 @@ private fun ensureMapStyle(style: Style) {
     if (style.getSource(SELECTED_REGION_SOURCE_ID) == null) {
         style.addSource(GeoJsonSource(SELECTED_REGION_SOURCE_ID, emptyFeatureCollection()))
     }
+    if (style.getSource(REGIONS_LABEL_SOURCE_ID) == null) {
+        style.addSource(GeoJsonSource(REGIONS_LABEL_SOURCE_ID, emptyFeatureCollection()))
+    }
+    if (style.getSource(SELECTED_REGION_LABEL_SOURCE_ID) == null) {
+        style.addSource(GeoJsonSource(SELECTED_REGION_LABEL_SOURCE_ID, emptyFeatureCollection()))
+    }
     if (style.getSource(LOCATIONS_SOURCE_ID) == null) {
         style.addSource(GeoJsonSource(LOCATIONS_SOURCE_ID, emptyFeatureCollection()))
     }
@@ -434,8 +437,8 @@ private fun ensureMapStyle(style: Style) {
         style.addLayer(
             FillLayer(REGIONS_FILL_LAYER_ID, REGIONS_SOURCE_ID)
                 .withProperties(
-                    fillColor(Color.parseColor("#66ffcc33")),
-                    fillOpacity(0.4f),
+                    fillColor(Color.parseColor("#6600BCD4")),
+                    fillOpacity(0.45f),
                 ),
         )
     }
@@ -443,14 +446,14 @@ private fun ensureMapStyle(style: Style) {
         style.addLayer(
             LineLayer(REGIONS_LINE_LAYER_ID, REGIONS_SOURCE_ID)
                 .withProperties(
-                    lineColor(Color.parseColor("#ffcc33")),
-                    lineWidth(2f),
+                    lineColor(Color.parseColor("#005A9C")),
+                    lineWidth(3f),
                 ),
         )
     }
     if (style.getLayer(REGIONS_LABEL_LAYER_ID) == null) {
         style.addLayer(
-            SymbolLayer(REGIONS_LABEL_LAYER_ID, REGIONS_SOURCE_ID)
+            SymbolLayer(REGIONS_LABEL_LAYER_ID, REGIONS_LABEL_SOURCE_ID)
                 .withProperties(
                     textField(get("count_text")),
                     textSize(14f),
@@ -483,7 +486,7 @@ private fun ensureMapStyle(style: Style) {
     }
     if (style.getLayer(SELECTED_REGION_LABEL_LAYER_ID) == null) {
         style.addLayer(
-            SymbolLayer(SELECTED_REGION_LABEL_LAYER_ID, SELECTED_REGION_SOURCE_ID)
+            SymbolLayer(SELECTED_REGION_LABEL_LAYER_ID, SELECTED_REGION_LABEL_SOURCE_ID)
                 .withProperties(
                     textField(get("details_text")),
                     textSize(14f),
@@ -546,26 +549,31 @@ private fun updateMapStyleData(
         }
     }
 
-    val normalRegionFeatures = mutableListOf<Feature>()
-    val selectedRegionFeatures = mutableListOf<Feature>()
+    val normalRegions = state.regions.filter { it.stateProvince != state.selectedRegionStateProvince }
+    val selectedRegions = state.regions.filter { it.stateProvince == state.selectedRegionStateProvince }
+    val normalRegionPolygonFeatures = buildRegionPolygonFeatures(normalRegions)
+    val selectedRegionPolygonFeatures = buildRegionPolygonFeatures(selectedRegions)
+    val normalRegionLabelFeatures = buildRegionLabelFeatures(normalRegions)
+    val selectedRegionLabelFeatures = buildRegionLabelFeatures(selectedRegions)
 
-    state.regions.forEach { region ->
-        val feature = region.toFeatureOrNull() ?: return@forEach
-        if (region.stateProvince == state.selectedRegionStateProvince) {
-            selectedRegionFeatures += feature
-        } else {
-            normalRegionFeatures += feature
-        }
-    }
+    Log.d(
+        MAP_LOG_TAG,
+        "map data: regions=${state.regions.size} parsedRegions=${normalRegionPolygonFeatures.size + selectedRegionPolygonFeatures.size} " +
+            "locations=${state.locations.size} parsedLocations=${normalLocationFeatures.size + selectedLocationFeatures.size} zoom=$zoom",
+    )
 
     style.getSourceAs<GeoJsonSource>(LOCATIONS_SOURCE_ID)
         ?.setGeoJson(featureCollectionFrom(normalLocationFeatures))
     style.getSourceAs<GeoJsonSource>(SELECTED_LOCATION_SOURCE_ID)
         ?.setGeoJson(featureCollectionFrom(selectedLocationFeatures))
     style.getSourceAs<GeoJsonSource>(REGIONS_SOURCE_ID)
-        ?.setGeoJson(featureCollectionFrom(normalRegionFeatures))
+        ?.setGeoJson(featureCollectionFrom(normalRegionPolygonFeatures))
     style.getSourceAs<GeoJsonSource>(SELECTED_REGION_SOURCE_ID)
-        ?.setGeoJson(featureCollectionFrom(selectedRegionFeatures))
+        ?.setGeoJson(featureCollectionFrom(selectedRegionPolygonFeatures))
+    style.getSourceAs<GeoJsonSource>(REGIONS_LABEL_SOURCE_ID)
+        ?.setGeoJson(featureCollectionFrom(normalRegionLabelFeatures))
+    style.getSourceAs<GeoJsonSource>(SELECTED_REGION_LABEL_SOURCE_ID)
+        ?.setGeoJson(featureCollectionFrom(selectedRegionLabelFeatures))
 
     style.getLayerAs<CircleLayer>(LOCATIONS_LAYER_ID)?.setProperties(
         circleColor(
@@ -591,11 +599,11 @@ private fun syncLayerVisibility(
     hasRegions: Boolean,
     hasLocations: Boolean,
 ) {
-    val showLocations = hasLocations && (zoom >= REGION_MARKER_ZOOM_THRESHOLD || !hasRegions)
+    val showLocations = hasLocations
     setLayerVisibility(style, LOCATIONS_LAYER_ID, showLocations)
     setLayerVisibility(style, SELECTED_LOCATION_LAYER_ID, showLocations)
 
-    val showRegions = hasRegions && zoom < REGION_MARKER_ZOOM_THRESHOLD
+    val showRegions = hasRegions
     setLayerVisibility(style, REGIONS_FILL_LAYER_ID, showRegions)
     setLayerVisibility(style, REGIONS_LINE_LAYER_ID, showRegions)
     setLayerVisibility(style, REGIONS_LABEL_LAYER_ID, showRegions)
@@ -620,11 +628,30 @@ private fun emptyFeatureCollection(): FeatureCollection {
     return FeatureCollection.fromFeatures(emptyArray())
 }
 
-private fun MapRegionItem.toFeatureOrNull(): Feature? {
-    val normalizedBoundaryJson = normalizeGeoBoundaryJson(geoBoundary) ?: return null
+private fun buildRegionPolygonFeatures(regions: List<MapRegionItem>): List<Feature> {
+    return regions.mapNotNull { it.toRegionPolygonFeatureOrNull() }
+}
+
+private fun buildRegionLabelFeatures(regions: List<MapRegionItem>): List<Feature> {
+    return regions.map { region ->
+        Feature.fromGeometry(
+            Point.fromLngLat(region.centroidLongitude, region.centroidLatitude),
+        ).apply {
+            addStringProperty("state_province", region.stateProvince)
+            addStringProperty("count_text", region.count.toString())
+            addStringProperty("details_text", "${region.count}\n${region.stateProvince}")
+        }
+    }
+}
+
+private fun MapRegionItem.toRegionPolygonFeatureOrNull(): Feature? {
+    val geometryObject = normalizeGeoBoundaryObject(geoBoundary) ?: return null
     val geometry = runCatching {
-        GeometryGeoJson.fromJson(normalizedBoundaryJson)
-    }.getOrNull() ?: return null
+        GeometryGeoJson.fromJson(geometryObject.toString())
+    }.getOrElse { error ->
+        Log.w(MAP_LOG_TAG, "Failed to parse region geometry: $stateProvince", error)
+        return null
+    }
 
     return Feature.fromGeometry(geometry).apply {
         addStringProperty("state_province", stateProvince)
@@ -635,21 +662,26 @@ private fun MapRegionItem.toFeatureOrNull(): Feature? {
     }
 }
 
-private fun normalizeGeoBoundaryJson(rawBoundary: String): String? {
+private fun normalizeGeoBoundaryObject(rawBoundary: String): JsonObject? {
     val geometryElement = runCatching {
         boundaryJsonCodec.parseToJsonElement(rawBoundary)
-    }.getOrNull() as? JsonObject ?: return null
-
-    if (geometryElement["type"] != null) {
-        return geometryElement.toString()
-    }
+    }.getOrElse { error ->
+        Log.w(MAP_LOG_TAG, "Failed to parse region boundary JSON", error)
+        return null
+    } as? JsonObject ?: return null
 
     val coordinates = geometryElement["coordinates"] ?: return null
-    val inferredType = inferGeometryType(coordinates) ?: return null
+    val rawType = geometryElement["type"]?.toString()?.trim('"')
+    val geometryType = rawType ?: inferGeometryType(coordinates) ?: return null
+    val sanitizedCoordinates = sanitizeCoordinatesForType(
+        type = geometryType,
+        coordinates = coordinates,
+    ) ?: return null
+
     return buildJsonObject {
-        put("type", inferredType)
-        put("coordinates", coordinates)
-    }.toString()
+        put("type", geometryType)
+        put("coordinates", sanitizedCoordinates)
+    }
 }
 
 private fun inferGeometryType(coordinates: JsonElement): String? {
@@ -665,4 +697,54 @@ private fun coordinateDepth(value: JsonElement): Int {
         return 0
     }
     return 1 + coordinateDepth(value.first())
+}
+
+private fun sanitizeCoordinatesForType(
+    type: String,
+    coordinates: JsonElement,
+): JsonElement? {
+    return when (type) {
+        "Polygon" -> sanitizePolygonCoordinates(coordinates)
+        "MultiPolygon" -> sanitizeMultiPolygonCoordinates(coordinates)
+        else -> coordinates
+    }
+}
+
+private fun sanitizePolygonCoordinates(coordinates: JsonElement): JsonElement? {
+    val rings = coordinates as? JsonArray ?: return null
+    val sanitizedRings = rings
+        .mapNotNull { sanitizeLinearRing(it) }
+        .takeIf { it.isNotEmpty() }
+        ?: return null
+    return JsonArray(sanitizedRings)
+}
+
+private fun sanitizeMultiPolygonCoordinates(coordinates: JsonElement): JsonElement? {
+    val polygons = coordinates as? JsonArray ?: return null
+    val sanitizedPolygons = polygons.mapNotNull { polygon ->
+        sanitizePolygonCoordinates(polygon)
+    }
+    if (sanitizedPolygons.isEmpty()) {
+        return null
+    }
+    return JsonArray(sanitizedPolygons)
+}
+
+private fun sanitizeLinearRing(ringElement: JsonElement): JsonArray? {
+    val ring = ringElement as? JsonArray ?: return null
+    val points = ring.filterIsInstance<JsonArray>()
+    if (points.size < 3) {
+        return null
+    }
+
+    val closedPoints = points.toMutableList()
+    if (closedPoints.first() != closedPoints.last()) {
+        closedPoints += closedPoints.first()
+    }
+
+    if (closedPoints.size < 4) {
+        return null
+    }
+
+    return JsonArray(closedPoints)
 }

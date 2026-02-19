@@ -1,5 +1,6 @@
 package com.farmeris.mobile.maps.data
 
+import android.util.Log
 import com.farmeris.mobile.maps.api.MapsApi
 import com.farmeris.mobile.maps.model.MapContent
 import com.farmeris.mobile.maps.model.toMapLocationPoint
@@ -12,6 +13,10 @@ import retrofit2.HttpException
 class MapsRepository @Inject constructor(
     private val api: MapsApi,
 ) : MapsGateway {
+    private companion object {
+        const val TAG = "MapsRepository"
+    }
+
     override suspend fun loadMapData(query: String?): Result<MapContent> {
         val normalizedQuery = query
             ?.trim()
@@ -35,6 +40,13 @@ class MapsRepository @Inject constructor(
 
             val locationsResult = locationsDeferred.await()
             val regionsResult = regionsDeferred.await()
+
+            locationsResult.exceptionOrNull()?.let { error ->
+                Log.w(TAG, "Locations request failed", error)
+            }
+            regionsResult.exceptionOrNull()?.let { error ->
+                Log.w(TAG, "Regions request failed", error)
+            }
 
             val locations = locationsResult
                 .getOrDefault(emptyList())
