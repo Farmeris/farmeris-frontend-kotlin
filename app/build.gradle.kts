@@ -86,6 +86,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":feature:auth"))
     implementation(project(":feature:products"))
+    implementation(project(":feature:maps"))
     implementation(project(":feature:userprofile"))
     implementation(project(":feature:admin"))
 
@@ -114,6 +115,7 @@ dependencies {
     implementation(libs.okhttp.logging)
     implementation(libs.coil)
     implementation(libs.coil.compose)
+    implementation(libs.maplibre.android.sdk)
     implementation(libs.hilt.android)
     kapt(libs.hilt.compiler)
 

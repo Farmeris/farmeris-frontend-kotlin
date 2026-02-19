@@ -4,6 +4,7 @@
     <string name="main_menu_title">Main Menu</string>
     <string name="menu_auth_button">Auth</string>
     <string name="menu_products_button">Products</string>
+    <string name="menu_maps_button">Maps</string>
     <string name="menu_user_profile_button">Users</string>
     <string name="menu_admin_button">Admin</string>
     <string name="auth_title">Auth</string>
@@ -84,6 +85,12 @@
     <string name="product_detail_description_label">Details</string>
     <string name="product_detail_gallery_label">Gallery</string>
     <string name="product_detail_image_content_description_format">Product image %1$d</string>
+    <string name="maps_title">Maps</string>
+    <string name="maps_search_label">Search city or region</string>
+    <string name="maps_search_button">Search</string>
+    <string name="maps_selected_marker_format">Selected marker user: %1$s</string>
+    <string name="maps_selected_region_format">Selected region: %1$s (%2$d)</string>
+    <string name="maps_no_selection_label">Tap a marker or region to inspect it.</string>
     <string name="notice_title">Notice</string>
 
     <string name="user_profile_title">Users</string>

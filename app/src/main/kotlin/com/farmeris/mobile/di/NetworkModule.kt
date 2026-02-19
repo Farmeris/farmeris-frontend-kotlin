@@ -6,6 +6,7 @@ import com.farmeris.mobile.admin.api.AdminApi
 import com.farmeris.mobile.auth.api.AuthApi
 import com.farmeris.mobile.core.network.AuthHeadersInterceptor
 import com.farmeris.mobile.core.serialization.JsonCodec
+import com.farmeris.mobile.maps.api.MapsApi
 import com.farmeris.mobile.products.owner.api.OwnerProductsApi
 import com.farmeris.mobile.products.viewer.api.ViewerProductsApi
 import com.farmeris.mobile.userprofile.api.UserProfileApi
@@ -94,6 +95,12 @@ object NetworkModule {
     @Singleton
     fun provideUserProfileApi(retrofit: Retrofit): UserProfileApi {
         return retrofit.create(UserProfileApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideMapsApi(retrofit: Retrofit): MapsApi {
+        return retrofit.create(MapsApi::class.java)
     }
 
     @Provides

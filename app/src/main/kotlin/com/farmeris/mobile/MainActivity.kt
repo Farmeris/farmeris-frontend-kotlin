@@ -24,6 +24,8 @@ import com.farmeris.mobile.auth.ui.AuthUiAction
 import com.farmeris.mobile.auth.ui.AuthUiEffect
 import com.farmeris.mobile.auth.ui.AuthViewModel
 import com.farmeris.mobile.core.rbac.RbacPolicy
+import com.farmeris.mobile.maps.ui.MapsUiAction
+import com.farmeris.mobile.maps.ui.MapsViewModel
 import com.farmeris.mobile.navigation.MainDestination
 import com.farmeris.mobile.navigation.MainMenuViewModel
 import com.farmeris.mobile.products.navigation.ProductFlowCoordinator
@@ -52,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     private val authViewModel: AuthViewModel by viewModels()
     private val userProfileViewModel: UserProfileViewModel by viewModels()
     private val adminViewModel: AdminViewModel by viewModels()
+    private val mapsViewModel: MapsViewModel by viewModels()
     private val mainMenuViewModel: MainMenuViewModel by viewModels()
 
     private val productFlowViewerPort: ProductFlowViewerPort = object : ProductFlowViewerPort {
@@ -135,6 +138,7 @@ class MainActivity : AppCompatActivity() {
             val ownerState by ownerProductsViewModel.uiState.collectAsStateWithLifecycle()
             val userProfileState by userProfileViewModel.uiState.collectAsStateWithLifecycle()
             val adminState by adminViewModel.uiState.collectAsStateWithLifecycle()
+            val mapsState by mapsViewModel.uiState.collectAsStateWithLifecycle()
 
             val canAccessAdmin = RbacPolicy.canAccessAdmin(authState.session?.role)
 
@@ -196,6 +200,7 @@ class MainActivity : AppCompatActivity() {
                 ownerState = ownerState,
                 userProfileState = userProfileState,
                 adminState = adminState,
+                mapsState = mapsState,
                 productDetailBackLabel = productFlowCoordinator.resolveProductDetailBackLabel(
                     backToManageText = stringResource(R.string.product_detail_back_to_manage_button),
                     backToProfileText = stringResource(R.string.product_detail_back_to_profile_button),
@@ -207,6 +212,10 @@ class MainActivity : AppCompatActivity() {
                 ),
                 onOpenAuth = { mainMenuViewModel.openAuth() },
                 onOpenProducts = { productFlowCoordinator.onProductsMenuOpened() },
+                onOpenMaps = {
+                    mainMenuViewModel.openMaps()
+                    mapsViewModel.onAction(MapsUiAction.LoadMapData)
+                },
                 onOpenUserProfile = { mainMenuViewModel.openUserProfile() },
                 onOpenAdmin = { mainMenuViewModel.openAdmin() },
                 onAuthAction = { action -> authViewModel.onAction(action) },
@@ -235,6 +244,7 @@ class MainActivity : AppCompatActivity() {
                 onOwnerAction = { action -> ownerProductsViewModel.onAction(action) },
                 onUserProfileAction = { action -> userProfileViewModel.onAction(action) },
                 onAdminAction = { action -> adminViewModel.onAction(action) },
+                onMapsAction = { action -> mapsViewModel.onAction(action) },
             )
         }
     }

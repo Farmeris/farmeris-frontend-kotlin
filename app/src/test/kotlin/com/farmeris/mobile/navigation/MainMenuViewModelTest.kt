@@ -42,6 +42,9 @@ class MainMenuViewModelTest {
         viewModel.openProducts()
         assertEquals(MainDestination.PRODUCTS, viewModel.destination.value)
 
+        viewModel.openMaps()
+        assertEquals(MainDestination.MAPS, viewModel.destination.value)
+
         viewModel.openProductCreate()
         assertEquals(MainDestination.PRODUCT_CREATE, viewModel.destination.value)
 

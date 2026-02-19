@@ -53,6 +53,9 @@ import com.farmeris.mobile.admin.ui.AdminUiState
 import com.farmeris.mobile.auth.ui.AuthMode
 import com.farmeris.mobile.auth.ui.AuthUiAction
 import com.farmeris.mobile.auth.ui.AuthUiState
+import com.farmeris.mobile.maps.ui.MapScreen
+import com.farmeris.mobile.maps.ui.MapsUiAction
+import com.farmeris.mobile.maps.ui.MapsUiState
 import com.farmeris.mobile.navigation.MainDestination
 import com.farmeris.mobile.products.owner.model.OwnerManagedProductImage
 import com.farmeris.mobile.products.owner.ui.OwnerProductsUiAction
@@ -71,10 +74,12 @@ fun MainScreen(
     ownerState: OwnerProductsUiState,
     userProfileState: UserProfileUiState,
     adminState: AdminUiState,
+    mapsState: MapsUiState,
     productDetailBackLabel: String,
     productManageBackLabel: String,
     onOpenAuth: () -> Unit,
     onOpenProducts: () -> Unit,
+    onOpenMaps: () -> Unit,
     onOpenUserProfile: () -> Unit,
     onOpenAdmin: () -> Unit,
     onAuthAction: (AuthUiAction) -> Unit,
@@ -93,6 +98,7 @@ fun MainScreen(
     onOwnerAction: (OwnerProductsUiAction) -> Unit,
     onUserProfileAction: (UserProfileUiAction) -> Unit,
     onAdminAction: (AdminUiAction) -> Unit,
+    onMapsAction: (MapsUiAction) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -124,6 +130,13 @@ fun MainScreen(
                 Text(stringResource(R.string.menu_products_button))
             }
             Button(
+                onClick = onOpenMaps,
+                enabled = destination != MainDestination.MAPS,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(stringResource(R.string.menu_maps_button))
+            }
+            Button(
                 onClick = onOpenUserProfile,
                 enabled = destination != MainDestination.USER_PROFILE &&
                     destination != MainDestination.USER_PROFILE_DETAIL,
@@ -153,6 +166,11 @@ fun MainScreen(
             MainDestination.PRODUCTS -> ProductsScreen(
                 viewerState = viewerState,
                 onProductSelected = onProductSelected,
+            )
+
+            MainDestination.MAPS -> MapScreen(
+                state = mapsState,
+                onAction = onMapsAction,
             )
 
             MainDestination.PRODUCT_CREATE -> ProductCreateScreen(

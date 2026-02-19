@@ -49,4 +49,16 @@ class MainActivitySmokeTest {
 
         assertEquals(MainDestination.PRODUCTS, menuViewModel.destination.value)
     }
+
+    @Test
+    fun openMaps_changesDestination() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        shadowOf(activity.mainLooper).idle()
+        val menuViewModel = ViewModelProvider(activity)[MainMenuViewModel::class.java]
+
+        menuViewModel.openMaps()
+        shadowOf(activity.mainLooper).idle()
+
+        assertEquals(MainDestination.MAPS, menuViewModel.destination.value)
+    }
 }

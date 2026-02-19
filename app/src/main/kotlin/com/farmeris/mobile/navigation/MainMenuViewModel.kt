@@ -18,6 +18,10 @@ class MainMenuViewModel : ViewModel() {
         mutableDestination.value = MainDestination.PRODUCTS
     }
 
+    fun openMaps() {
+        mutableDestination.value = MainDestination.MAPS
+    }
+
     fun openProductCreate() {
         mutableDestination.value = MainDestination.PRODUCT_CREATE
     }
